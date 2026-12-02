@@ -167,7 +167,7 @@ const bindAddresses = ['127.0.0.1', ...localNetworkAddresses()];
 
 for (const addr of bindAddresses) {
   http.createServer(app).listen(PORT, addr, () => {
-    console.log(`Rohlik basket listening on http://${addr}:${PORT}`);
+    console.log(`rohlicek listening on http://${addr}:${PORT}`);
   });
 }
 console.log('Bound to loopback and private LAN addresses only — not reachable from the internet.');

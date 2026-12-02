@@ -1,13 +1,19 @@
-# rohlik.basket
+# rohlicek
 
-[![CI](https://github.com/libor-priklopil/rohlik-basket/actions/workflows/ci.yml/badge.svg)](https://github.com/libor-priklopil/rohlik-basket/actions/workflows/ci.yml)
+**Your Rohlik shopping, just faster.**
+
+[![CI](https://github.com/libor-priklopil/rohlicek/actions/workflows/ci.yml/badge.svg)](https://github.com/libor-priklopil/rohlicek/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+> ## 🧡 Unofficial fan project
+>
+> rohlicek is made by a Rohlik customer for Rohlik customers. It is **not made, endorsed or supported by Rohlik** or Google. "Rohlik" and its logo belong to their owners. The name is a nod to *rohlíček*, Czech for "little roll".
 
 A small web app for a household's weekly shop on [Rohlik.cz](https://www.rohlik.cz). It reads your past orders, proposes this week's shopping list, lets you adjust it, and puts your selection in your Rohlik basket. You check out on Rohlik as usual.
 
 It runs on your own computer. Nothing is hosted anywhere, and the page is reachable only from that computer and your home network.
 
-> **Unofficial.** This is a personal project, not made or endorsed by Rohlik or Google. It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
+It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
 
 <p align="center">
   <img src="docs/screenshots/phone-list.png" width="24%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
@@ -77,8 +83,8 @@ Written and tested on Windows 11. It should also run on macOS and Linux with the
 **1. Get the code.**
 
 ```bash
-git clone https://github.com/libor-priklopil/rohlik-basket.git
-cd rohlik-basket/server
+git clone https://github.com/libor-priklopil/rohlicek.git
+cd rohlicek/server
 ```
 
 **2. Install the libraries.**

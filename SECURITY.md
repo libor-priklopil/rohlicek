@@ -8,7 +8,7 @@ Include what you did, what you expected and what happened. Never include real to
 
 ## What the app is and isn't
 
-rohlik.basket is a **local, single-household tool with no login of its own**. It is designed to be reachable only from the computer it runs on and from private home-network addresses.
+rohlicek is a **local, single-household tool with no login of its own**. It is designed to be reachable only from the computer it runs on and from private home-network addresses.
 
 What it does to protect you:
 
