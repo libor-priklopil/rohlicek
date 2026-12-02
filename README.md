@@ -13,7 +13,7 @@ Weekly grocery shopping is mostly repeat work: finding the same thirty things am
 
 ## Why
 
-- **It saves time.** You review one ready-made list instead of searching and scrolling for every item. This started because a weekly shop took about an hour for the author's two-person household, nearly all of it re-finding the same products. The aim was ten minutes. Your result depends on how repetitive your shop is.
+- **It saves time.** You review one ready-made list instead of searching and scrolling for every item. A weekly shop used to take the author's two-person household about an hour, nearly all of it re-finding the same products. With rohlicek it takes about **20 minutes**. That's one household's real before-and-after; yours will depend on how repetitive your shop is.
 - **It's personal.** The list comes from *your* last 15 orders: your brands, your usual quantities and the things you run out of. Nothing generic.
 - **You can just say it.** Notice you're out of oat milk? Tell your phone or your kitchen speaker. It's waiting for you, already matched to real products, when you sit down to shop.
 
@@ -26,6 +26,16 @@ Weekly grocery shopping is mostly repeat work: finding the same thirty things am
 </p>
 
 <sub>Screenshots use made-up products and prices, not a real order history.</sub>
+
+## Who it's for
+
+rohlicek rests on one assumption: **most households buy broadly the same things week after week**, swap in something else when a favourite is out of stock, and now and then like to treat themselves. The four sections of the list map onto exactly that: your usual shop, substitutes for what's missing, things you've just run out of, and a few treats.
+
+**A good fit** if your shop is fairly steady, you reorder the same staples, and you'd rather say "we're out of oat milk" than search for it.
+
+**Not a good fit** if you **frequently change what you buy**: a new recipe plan every week, a different brand each time, rarely the same basket twice. The usual list only contains products you bought in at least 6 of your last 15 orders, so with a constantly changing basket it will be short and mostly stale. The same goes for a new Rohlik account with little order history: there isn't enough to learn from yet.
+
+**Other audiences?** Ideas for who else this could work for, and what it would need to do for them, are very welcome: [open an issue](https://github.com/libor-priklopil/rohlicek/issues).
 
 ## Shop by voice
 
