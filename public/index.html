@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>rohlik.basket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="icon" href="https://cdn.rohlik.cz/images/company/rohlik-logo-small.svg" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <img src="https://cdn.rohlik.cz/images/company/rohlik-logo-small.svg" alt="" class="brand-mark" />
+    <div class="brand-text">
+      <div class="brand-name">rohlik<span class="brand-dot">.</span>basket</div>
+      <div class="brand-sub">Your usual shop</div>
+    </div>
+  </div>
+  <button id="generateBtn" class="btn btn-primary">Refresh</button>
+</header>
+
+<p id="status" class="status" role="status"></p>
+
+<nav id="sectionTabs" class="section-tabs" aria-label="Sections" hidden></nav>
+
+<section id="usedUpSection" class="list-section">
+  <h2 id="usedUpTitle" class="section-title" hidden>Used up <span id="usedUpCount" class="section-count"></span></h2>
+  <form id="requestForm" class="request-form">
+    <input id="requestInput" type="text" maxlength="100" autocomplete="off"
+           placeholder="Used something up? e.g. milk" aria-label="Item you used up" />
+    <button type="submit" class="btn">Add</button>
+  </form>
+  <div id="pendingRequests" class="pending-requests" hidden></div>
+  <div id="usedUpList" class="item-list"></div>
+</section>
+
+<div id="welcomeState" class="welcome-state">
+  <h2 id="welcomeTitle" class="welcome-title">Hello!</h2>
+  <img id="welcomeImage" class="welcome-image" alt="A cute baby animal" />
+</div>
+
+<div id="loadingRows" class="item-list loading-list" aria-hidden="true" hidden></div>
+
+<!-- What needs a decision comes before what is already decided. -->
+<section id="missingSection" class="list-section" hidden></section>
+
+<section id="readySection" class="list-section" hidden>
+  <h2 class="section-title">Ready to reorder <span id="readyCount" class="section-count"></span></h2>
+  <div id="grid" class="item-list"></div>
+</section>
+
+<section id="discoverySection" class="list-section" hidden></section>
+
+<footer id="summaryBar" class="summary-bar" hidden>
+  <div class="summary-text">
+    <div><span id="count">0</span> items selected &middot; <span id="total">0 Kč</span></div>
+    <div id="cartNote" class="cart-note" role="status" hidden></div>
+  </div>
+  <div class="summary-actions">
+    <button id="addBtn" class="btn btn-primary">Add to Rohlik basket</button>
+    <a id="rohlikLink" class="btn" href="https://www.rohlik.cz/objednavka/prehled-kosiku" target="_blank" rel="noopener" aria-label="Take me to Rohlik"><span class="wide-only">Take me to </span>Rohlik &rarr;</a>
+  </div>
+</footer>
+
+<!-- <dialog> gives the popup its role, focus handling, Escape and an inert page behind it. -->
+<dialog id="modalWrap" class="modal-wrap" aria-labelledby="modalTitle">
+  <div id="modalCard" class="modal-card"></div>
+</dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

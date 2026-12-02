@@ -1,0 +1,222 @@
+# rohlik.basket
+
+[![CI](https://github.com/libor-priklopil/rohlik-basket/actions/workflows/ci.yml/badge.svg)](https://github.com/libor-priklopil/rohlik-basket/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+A small web app for a household's weekly shop on [Rohlik.cz](https://www.rohlik.cz). It reads your past orders, proposes this week's shopping list, lets you adjust it, and puts your selection in your Rohlik basket. You check out on Rohlik as usual.
+
+It runs on your own computer. Nothing is hosted anywhere, and the page is reachable only from that computer and your home network.
+
+> **Unofficial.** This is a personal project, not made or endorsed by Rohlik or Google. It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
+
+<p align="center">
+  <img src="docs/screenshots/phone-list.png" width="24%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
+  <img src="docs/screenshots/phone-basket.png" width="24%" alt="Ready-to-reorder items with a cheaper swap, and the button showing 11 items in the basket" />
+  <img src="docs/screenshots/phone-popup.png" width="24%" alt="A product popup" />
+  <img src="docs/screenshots/desktop.png" width="24%" alt="The same list on a wide screen, as picture cards" />
+</p>
+
+<sub>Screenshots use made-up products and prices, not a real order history.</sub>
+
+## What it does
+
+You open the page and get a list built from your order history. Four sections, in the order you'd decide on them:
+
+| Section | What's in it | Selected by default |
+|---|---|---|
+| Used up | Things you asked for by voice or typed in, matched to up to 3 products | Yes (top match) |
+| Missing today | Usual items that can't be delivered today, with substitutes | No |
+| Ready to reorder | Items you bought in at least 6 of your recent orders, with cheaper swaps where there are real ones | Yes |
+| Treat yourself | Discounted products you haven't bought before | No |
+
+Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a delivery slot and pay on rohlik.cz. **The app never places an order.**
+
+### Design choices worth knowing
+
+- **Basket vs. list.** The *basket* is what is in Rohlik. The *list* is what this app proposes.
+- **Opening the page fetches a list straight away**, with placeholder rows while it loads. The list and your choices are saved in that browser for 30 minutes after your last change, so a reload shows them again without waiting. After that, or when you press Refresh, a new list is fetched and replaces your choices.
+- **Decisions first, tabs on top.** Sections that need a decision come before settled ones. Once a list exists, tabs with item counts stay at the top of the screen and jump to each section.
+- **One control per item.** − and + set the quantity. − at 1 skips the item, which stays in place, shaded, with an Add button that restores your usual quantity. On phones each item is a compact row. Wider screens show picture cards for the long lists and side-by-side cards for "Used up" and "Missing today".
+- **Honest swaps.** A cheaper swap is compared with your usual item at today's prices: crowns saved per pack when the pack size is the same, otherwise percent cheaper per kg, litre, piece, metre or wash. Swaps that can't be compared aren't offered. A swap must also be the same kind of product: it has to share a real word with your usual item's name and sit in the same smallest Rohlik category.
+- **Safe to click twice.** The main button reads the Rohlik basket first, tops products up to your selection, and removes only what it added itself, so nothing doubles. It then reads the basket again and lists anything that didn't make it in.
+- **Coming back after Rohlik.** When you return to the page, it compares the real basket with what it sent. If a few items were taken out, it names them and offers to put them back. If more than half are gone (usually because you ordered), the button becomes "Get a new list" and nothing is re-added silently. The server applies the same rule before writing.
+- **Google Keep (optional).** Say "add milk to my shopping list" to a Google Home speaker and it lands in a Keep list. The app pulls unticked items into "Used up", and once an item is in the Rohlik basket it **deletes it from the Keep list**, so the list doesn't grow forever.
+
+### What the app changes on your behalf
+
+| Where | What | When |
+|---|---|---|
+| Your Rohlik basket | Adds products, changes quantities, removes items it added | Only when you press the main button |
+| Your Google Keep list | Deletes items that went into the basket | Only after a successful add, and only if you set up Keep |
+| Your computer | Saves the request inbox in `server/data/` | When you type or voice a request |
+
+It never places or pays for an order.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B["Browser or phone<br/>(plain HTML/JS page)"] -->|"HTTP, home network only"| S["Local Node server<br/>(Express)"]
+  S -->|"MCP via mcp-remote,<br/>your Rohlik login"| R[("Rohlik.cz")]
+  S -.->|"optional: Python helper"| K[("Google Keep")]
+```
+
+The page is plain HTML, CSS and JavaScript with no build step. The server is a small Node program that talks to Rohlik through Rohlik's MCP service (`https://mcp.rohlik.cz/mcp`), using the `mcp-remote` package to handle the sign-in. Your Rohlik login is stored by `mcp-remote` in a `.mcp-auth` folder in your home directory, not in this project.
+
+## Install on your own computer
+
+**You need**
+
+- [Node.js](https://nodejs.org) **24 or newer** (check with `node -v`)
+- [Git](https://git-scm.com), to download the code
+- A Rohlik.cz account with some order history (the list is built from it)
+- Optional, for Google Keep only: Python 3.12 and a spare Google account (see below)
+
+Written and tested on Windows 11. It should also run on macOS and Linux with the same Node version, but that hasn't been tried.
+
+**1. Get the code.**
+
+```bash
+git clone https://github.com/libor-priklopil/rohlik-basket.git
+cd rohlik-basket/server
+```
+
+**2. Install the libraries.**
+
+```bash
+npm install
+```
+
+**3. Create your settings file.** Copy the example. Every value in it is optional, so you can leave it as it is.
+
+```bash
+cp .env.example .env
+```
+
+**4. Start the app.**
+
+```bash
+npm start
+```
+
+The terminal prints the addresses it is listening on. Open <http://127.0.0.1:4173> in your browser.
+
+**5. Sign in to Rohlik (first time only).** When the page first asks for a list, a browser window opens so you can authorise the app with your Rohlik account. After that, it's remembered. If nothing seems to happen, wait up to a minute: the first connection is slow.
+
+To stop the app, press Ctrl+C in the terminal. It does not start by itself; run `npm start` again when you want it. To update, run `git pull` and `npm install` again.
+
+### Settings (`server/.env`)
+
+| Name | Meaning | Default |
+|---|---|---|
+| `PORT` | Port the page is served on | `4173` |
+| `PEXELS_API_KEY` | Free key from [Pexels](https://www.pexels.com/api/) for the picture on the welcome screen | none (a plain placeholder) |
+| `KEEP_EMAIL`, `KEEP_MASTER_TOKEN`, `KEEP_LIST_TITLE` | Google Keep link, filled in by the setup script below | none (Keep switched off) |
+| `KEEP_PYTHON` | Full path to `python.exe`, if the app says Python was not found | `python` |
+
+`.env` holds secrets and is never committed to Git.
+
+### Opening it on your phone
+
+Your computer and phone must be on the same Wi-Fi. At startup the terminal prints a second address such as `http://192.168.1.25:4173`; type that into the phone's browser.
+
+- Type **`http://`**, not `https://`. The app doesn't serve a secure connection, and a phone browser that once remembered `https` for that address shows "sent an invalid response".
+- If the page won't load, allow Node.js through the Windows firewall for private networks when Windows asks.
+
+### Google Keep (optional)
+
+Google offers no official Keep access for personal accounts, so this uses the unofficial [gkeepapi](https://github.com/kiwiz/gkeepapi) library.
+
+> **Use a separate, throwaway Google account.** The token created below gives broad access to whichever account it belongs to. Share only your shopping list with that account, and never use your main account here.
+
+1. Create the second account. In Keep on your main account, add it as a collaborator on a note titled "Shopping list".
+2. Install Python 3.12 and open a new terminal: `winget install --source winget Python.Python.3.12`
+3. From the `server` folder, install the libraries: `python -m pip install -r keep/requirements.txt`
+4. Run the one-time token script and follow the instructions at the top of [get_master_token.py](server/keep/get_master_token.py): `python keep/get_master_token.py`
+5. Restart the app.
+
+The script writes the `KEEP_*` entries into `server/.env`.
+
+## Safety and privacy
+
+Read this before you install, since the app acts on your Rohlik account.
+
+- **It acts as you.** It uses your Rohlik login, and can add to and remove from your basket. It cannot place or pay for an order. Your login is stored by `mcp-remote` in `~/.mcp-auth`, outside this project.
+- **It has no password of its own.** Anyone who can reach the page can change your basket. So it only accepts connections from your own computer and private home-network addresses (not the internet), and refuses requests that come from other websites in your browser. **Don't expose it to the internet** (no port forwarding, tunnels or public hosting) and don't run it on a network you don't trust, such as a café or a shared office.
+- **Data stays on your computer.** The app talks to Rohlik, and optionally to Pexels (welcome photo), Google Fonts (typeface) and Google Keep. There is no analytics and no server of ours. Your request inbox is saved in `server/data/` and is never committed.
+- **Keep needs care.** The optional Google Keep link uses an unofficial library and a token that works like a password. Use a throwaway Google account that only sees your shopping list.
+- **Secrets stay out of Git.** `server/.env` is ignored by Git. Never paste its contents into an issue.
+
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+| What you see | Likely cause and fix |
+|---|---|
+| `EADDRINUSE` when starting | The app is already running, usually in another terminal. Close that one, or set a different `PORT` in `.env`. |
+| `.env: not found` when starting | Step 3 was skipped. Run `cp .env.example .env` in the `server` folder. |
+| `node: bad option: --use-system-ca` | Node is older than 24. Install a current Node. |
+| Certificate or "unable to verify" errors | Antivirus software that inspects HTTPS traffic. The start script already trusts the system certificate store (`--use-system-ca`); make sure you start with `npm start` rather than calling `node` yourself. |
+| The browser sign-in never appears | Wait a minute. If it still doesn't, stop the app, start it again and press Refresh. |
+| Keep says Python was not found | Set `KEEP_PYTHON` in `.env` to the full path of `python.exe`. |
+| Keep stops working after months | Google changed something. This is the risk of the unofficial library; the rest of the app keeps working. |
+| Phone: "sent an invalid response" | The address starts with `https://`. Use `http://`. |
+
+## Tests
+
+From the `server` folder:
+
+```bash
+npm test
+```
+
+```bash
+node --test ../public/*.test.js
+```
+
+These cover the logic, using stand-ins for Rohlik and Keep. They don't check styling or call the real services.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `public/` | The web page: plain HTML, CSS and JavaScript, no build step |
+| `public/basketLogic.js` | Screen logic that can be tested without a browser |
+| `public/savedBasket.js` | Saving and restoring the list in the browser |
+| `server/src/index.js` | Web server and routes |
+| `server/src/basket.js` | Builds the proposed list |
+| `server/src/usedUp.js` | Matches requests to products |
+| `server/src/savings.js` | Compares prices for swaps |
+| `server/src/cart.js` | Syncs the selection with the Rohlik basket |
+| `server/src/mcpClient.js` | The connection to Rohlik |
+| `server/src/keepImporter.js`, `server/keep/` | Google Keep reading and clearing |
+| `server/.env.example` | Template for your settings |
+| `docs/screenshots/` | The pictures in this README |
+| `SECURITY.md`, `LICENSE` | How to report a vulnerability; the MIT license |
+| `.github/` | Automatic tests and dependency updates |
+| `PRD.md` | The original v1 plan (August 2026). This README describes what the app does now. |
+
+## What is never committed
+
+`server/.env` (secrets), `server/data/` (your request inbox and the Keep items already read) and `server/node_modules/` are ignored by Git.
+
+## Known limits
+
+- The app has to be started by hand and stops when the computer sleeps or the terminal is closed.
+- It's built for one household: it uses one Rohlik login, and anyone on your home network can open it (see Safety and privacy).
+- Czech Rohlik.cz only.
+- Removing a request (the × on its chip, or "Remove this request") doesn't delete it from the Keep list. "Undo" appears in its place until the next new list; for a chip with no card yet, until the page is reloaded.
+- A product picked in both "Used up" and "Ready to reorder" is added with both quantities. The item warns about this.
+- Items sold as `1 ks` (one piece) are compared per piece even when their weights differ.
+- Swaps come from only the first few search results for your usual item's name, so good ones can be missed. If that search doesn't return the item itself, no swaps are offered for it. A different flavour from the same brand can still pass as a swap.
+- Search often leaves out an unavailable item, so substitutes for it are matched on name and price alone and can be poor.
+- Adding to the basket has been checked against a real Rohlik basket with one product, not with a full basket.
+- Screen-reader support has been built to standard patterns but not tried with an actual screen reader.
+
+## Contributing
+
+Issues and pull requests are welcome. Run both test commands above first, and keep changes small. Please don't include real order data, tokens or your `.env` in anything you post.
+
+## License
+
+[MIT](LICENSE). This is an unofficial project and is not affiliated with Rohlik or Google. "Rohlik" and its logo belong to their owners; the page loads the logo from Rohlik's own servers and nothing from Rohlik is included in this repository.
