@@ -9,11 +9,13 @@
 >
 > rohlicek is made by a Rohlik customer for Rohlik customers. It is **not made, endorsed or supported by Rohlik** or Google. "Rohlik" and its logo belong to their owners. The name is a nod to *rohlíček*, Czech for "little roll".
 
-A small web app for a household's weekly shop on [Rohlik.cz](https://www.rohlik.cz). It reads your past orders, proposes this week's shopping list, lets you adjust it, and puts your selection in your Rohlik basket. You check out on Rohlik as usual.
+Weekly grocery shopping is mostly repeat work: finding the same thirty things among thousands of products, one search at a time. **rohlicek does that part for you.** It reads your past [Rohlik.cz](https://www.rohlik.cz) orders, proposes this week's list, lets you adjust it in a few taps, and puts it in your Rohlik basket. You check out on Rohlik as usual, and **the app never places an order.**
 
-It runs on your own computer. Nothing is hosted anywhere, and the page is reachable only from that computer and your home network.
+## Why
 
-It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
+- **It saves time.** You review one ready-made list instead of searching and scrolling for every item. This started because a weekly shop took about an hour for the author's two-person household, nearly all of it re-finding the same products. The aim was ten minutes. Your result depends on how repetitive your shop is.
+- **It's personal.** The list comes from *your* last 15 orders: your brands, your usual quantities and the things you run out of. Nothing generic.
+- **You can just say it.** Notice you're out of oat milk? Tell your phone or your kitchen speaker. It's waiting for you, already matched to real products, when you sit down to shop.
 
 <p align="center">
   <img src="docs/screenshots/phone-list.png" width="19%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
@@ -25,20 +27,62 @@ It talks to Rohlik's MCP service with your own login. The optional Google Keep l
 
 <sub>Screenshots use made-up products and prices, not a real order history.</sub>
 
-## What it does
+## Shop by voice
 
-You open the page and get a list built from your order history. Four sections, in the order you'd decide on them:
+This is the part that makes the shop feel effortless.
 
-| Section | What's in it | Selected by default |
-|---|---|---|
-| Used up | Things you asked for by voice or typed in, matched to up to 3 products | Yes (top match) |
-| Missing today | Usual items that can't be delivered today, with substitutes | No |
-| Ready to reorder | Items you bought in at least 6 of your recent orders, with cheaper swaps where there are real ones | Yes |
-| Treat yourself | Discounted products you haven't bought before | No |
+> **You:** "Hey Google, add oat milk to my shopping list."
+> *(any time, on any device with Google Assistant: a Home or Nest speaker, an Android phone, a watch, the car)*
+>
+> **rohlicek**, when you sit down to shop: **Used up** shows "oat milk" with up to three real Rohlik products already matched and the best one selected. Your usual brands come first, marked *you buy this often*; unfamiliar ones are marked *new to you*. You swap or skip with one tap, then press **Add to Rohlik basket**.
+>
+> After the add, the app **deletes those items from your shopping list**, so the list is empty again and never grows forever.
 
-Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a delivery slot and pay on rohlik.cz. **The app never places an order.**
+A few details:
 
-### Design choices worth knowing
+- **It collects while you live.** Say things whenever you notice them. Items wait on the list until you shop, so nothing is forgotten.
+- **Typing works too.** The **Used up** box does the same thing if you'd rather type.
+- **Unclear items wait.** If something can't be matched yet, it sits as a small chip ("Not matched yet") until you refresh or remove it, and **Undo** brings back anything you remove by mistake.
+- **Czech is safest.** Rohlik's catalogue is Czech. English words usually work as well, because the app learns the Czech wording from Rohlik's own search results, but Czech is the most reliable.
+
+It uses your Google shopping list (Google Keep) and a throwaway Google account; the [setup is below](#shop-by-voice-with-google-assistant-and-keep). Without it, everything else works and you type requests instead.
+
+## How your list is personalised
+
+Everything starts from the same place: **your last 15 delivered Rohlik orders**, how often you bought each product in them, and today's stock and prices. The four sections each use that differently.
+
+### Ready to reorder (the usual shop)
+*Selected by default.*
+
+- **What's in it:** every product you bought in **at least 6 of your last 15 orders**. One-offs never appear.
+- **How much:** your **typical quantity** for each (the median of what you usually buy), so milk shows 4 if you usually take 4.
+- **Cheaper swaps:** if a *genuinely similar* product is on sale and really cheaper, it's offered under the item as a one-tap **Swap**. "Similar" is strict: the same kind of product (same Rohlik category, and sharing a real word in the name), so a baby-food purée is never swapped for a ready meal. The saving is worked out at today's prices: crowns saved per pack when the pack size is the same, otherwise percent cheaper per kg, litre, piece, metre or wash. If a fair comparison isn't possible, nothing is offered. At most two swaps per item.
+
+### Missing today
+*Not selected by default.*
+
+- **What's in it:** items from your usual shop that Rohlik **can't deliver today** (out of stock, or only on pre-order).
+- **What you get:** up to **two in-stock substitutes** of the same kind, closest in price, so you can pick one with a tap instead of hunting. If there is none, it says so.
+
+### Used up (voice and typing)
+*Selected by default: you asked for these.*
+
+- **What's in it:** the things you said or typed, each matched to **up to three in-stock products**.
+- **How they're ranked:** Rohlik's own search relevance, nudged by *you*: products you buy often move up (*you buy this often*), things you've marked as favourites on Rohlik get a smaller boost, and unfamiliar products are labelled *new to you*. Look-alike traps are pushed down (searching "milk" shouldn't return four products from a brand called Milko).
+
+### Treat yourself
+*Not selected by default.*
+
+- **What's in it:** discounted products you **haven't bought before**, from four categories: bakery, dairy, sweets and wine. Only items **at least 15% off** and in stock today, up to four per category, deepest discount first.
+- **Why:** it's a nudge towards something new and worth trying, without browsing Rohlik's whole discount feed.
+
+Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a delivery slot and pay on rohlik.cz.
+
+## Runs on your own computer
+
+It runs on your own computer. Nothing is hosted anywhere, and the page is reachable only from that computer and your home network. It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
+
+## Good to know
 
 - **Czech and English.** A **CS | EN** switch at the top changes the whole page at once, including notes already on screen. It starts in your browser's language (Czech or Slovak browsers get Czech, everything else English) and remembers your choice. Product names and descriptions come from Rohlik and are always Czech.
 - **Basket vs. list.** The *basket* is what is in Rohlik. The *list* is what this app proposes.
@@ -48,7 +92,6 @@ Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a deliv
 - **Honest swaps.** A cheaper swap is compared with your usual item at today's prices: crowns saved per pack when the pack size is the same, otherwise percent cheaper per kg, litre, piece, metre or wash. Swaps that can't be compared aren't offered. A swap must also be the same kind of product: it has to share a real word with your usual item's name and sit in the same smallest Rohlik category.
 - **Safe to click twice.** The main button reads the Rohlik basket first, tops products up to your selection, and removes only what it added itself, so nothing doubles. It then reads the basket again and lists anything that didn't make it in.
 - **Coming back after Rohlik.** When you return to the page, it compares the real basket with what it sent. If a few items were taken out, it names them and offers to put them back. If more than half are gone (usually because you ordered), the button becomes "Get a new list" and nothing is re-added silently. The server applies the same rule before writing.
-- **Shop by voice (optional).** Say "Hey Google, add milk to my shopping list" to **any device with Google Assistant**: a Google Home or Nest speaker, an Android phone, a watch or the car. It lands in a Google Keep list, the app pulls it into "Used up", and once the item is in the Rohlik basket the app **deletes it from the Keep list**, so the list doesn't grow forever. [How to set it up](#shop-by-voice-with-google-assistant-and-keep).
 
 ### What the app changes on your behalf
 
