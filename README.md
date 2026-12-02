@@ -40,7 +40,7 @@ Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a deliv
 - **Honest swaps.** A cheaper swap is compared with your usual item at today's prices: crowns saved per pack when the pack size is the same, otherwise percent cheaper per kg, litre, piece, metre or wash. Swaps that can't be compared aren't offered. A swap must also be the same kind of product: it has to share a real word with your usual item's name and sit in the same smallest Rohlik category.
 - **Safe to click twice.** The main button reads the Rohlik basket first, tops products up to your selection, and removes only what it added itself, so nothing doubles. It then reads the basket again and lists anything that didn't make it in.
 - **Coming back after Rohlik.** When you return to the page, it compares the real basket with what it sent. If a few items were taken out, it names them and offers to put them back. If more than half are gone (usually because you ordered), the button becomes "Get a new list" and nothing is re-added silently. The server applies the same rule before writing.
-- **Google Keep (optional).** Say "add milk to my shopping list" to a Google Home speaker and it lands in a Keep list. The app pulls unticked items into "Used up", and once an item is in the Rohlik basket it **deletes it from the Keep list**, so the list doesn't grow forever.
+- **Shop by voice (optional).** Say "Hey Google, add milk to my shopping list" to **any device with Google Assistant**: a Google Home or Nest speaker, an Android phone, a watch or the car. It lands in a Google Keep list, the app pulls it into "Used up", and once the item is in the Rohlik basket the app **deletes it from the Keep list**, so the list doesn't grow forever. [How to set it up](#shop-by-voice-with-google-assistant-and-keep).
 
 ### What the app changes on your behalf
 
@@ -111,7 +111,7 @@ To stop the app, press Ctrl+C in the terminal. It does not start by itself; run 
 |---|---|---|
 | `PORT` | Port the page is served on | `4173` |
 | `PEXELS_API_KEY` | Free key from [Pexels](https://www.pexels.com/api/) for the picture on the welcome screen | none (a plain placeholder) |
-| `KEEP_EMAIL`, `KEEP_MASTER_TOKEN`, `KEEP_LIST_TITLE` | Google Keep link, filled in by the setup script below | none (Keep switched off) |
+| `KEEP_EMAIL`, `KEEP_MASTER_TOKEN`, `KEEP_LIST_TITLE` | The voice/Keep link, filled in by the setup script | none (Keep switched off) |
 | `KEEP_PYTHON` | Full path to `python.exe`, if the app says Python was not found | `python` |
 
 `.env` holds secrets and is never committed to Git.
@@ -123,17 +123,30 @@ Your computer and phone must be on the same Wi-Fi. At startup the terminal print
 - Type **`http://`**, not `https://`. The app doesn't serve a secure connection, and a phone browser that once remembered `https` for that address shows "sent an invalid response".
 - If the page won't load, allow Node.js through the Windows firewall for private networks when Windows asks.
 
-### Google Keep (optional)
+### Shop by voice with Google Assistant and Keep
 
-Google offers no official Keep access for personal accounts, so this uses the unofficial [gkeepapi](https://github.com/kiwiz/gkeepapi) library.
+This part is optional, and it's the nicest way to use the app: you talk, items collect on a list, and the app turns them into real Rohlik products.
 
-> **Use a separate, throwaway Google account.** The token created below gives broad access to whichever account it belongs to. Share only your shopping list with that account, and never use your main account here.
+**What it feels like**
 
-1. Create the second account. In Keep on your main account, add it as a collaborator on a note titled "Shopping list".
+1. In the kitchen, on your phone or in the car, you say *"Hey Google, add oat milk to my shopping list"*. Any device where Google Assistant can add to your shopping list works, because the list belongs to your Google account, not to the device. It has been tried with a Google Home speaker; phones and other Assistant devices write to the same list.
+2. The item appears in Google Keep, on a note called **Shopping list**. You can also type items into that note yourself.
+3. Open the app. Each item is matched to up to 3 Rohlik products in the **Used up** section, ready to add.
+4. After you press **Add to Rohlik basket**, the app **deletes** those items from the Keep list, so the list stays empty after shopping.
+
+Rohlik's catalogue is in Czech, so items said in Czech match most reliably. Items it can't match yet wait as small chips under "Used up".
+
+**Why a second Google account.** Google offers no official Keep access for personal accounts, so this uses the unofficial [gkeepapi](https://github.com/kiwiz/gkeepapi) library. It needs a token that works like a password for whichever account it belongs to. So you create a spare "throwaway" account and share only the Shopping list note with it. Assistant keeps writing to the list from your main account; the app reads and clears it through the spare one.
+
+> **Use a separate, throwaway Google account.** Share only your shopping list with it, and never use your main account in the setup below.
+
+**Set it up**
+
+1. Create the spare account. In Keep on your main account, open the **Shopping list** note and add the spare account as a collaborator. (Use another title if you like, and set `KEEP_LIST_TITLE` in `.env`.)
 2. Install Python 3.12 and open a new terminal: `winget install --source winget Python.Python.3.12`
 3. From the `server` folder, install the libraries: `python -m pip install -r keep/requirements.txt`
 4. Run the one-time token script and follow the instructions at the top of [get_master_token.py](server/keep/get_master_token.py): `python keep/get_master_token.py`
-5. Restart the app.
+5. Restart the app and open the page. The line under the title says "Picked up N new items from Google Keep" when it finds something, or "Google Keep sync failed" with the reason when it can't. Press Refresh to see the matches.
 
 The script writes the `KEEP_*` entries into `server/.env`.
 
