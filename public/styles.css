@@ -54,6 +54,27 @@ button { font-family: inherit; }
   color: var(--ink);
 }
 .brand-text { min-width: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.lang-toggle button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lang-toggle button[aria-pressed="true"] { background: var(--green-light); color: var(--green-dark); }
+.lang-toggle button:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
 .fan-banner {
   display: flex;
   flex-wrap: wrap;

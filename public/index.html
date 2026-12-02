@@ -12,28 +12,35 @@
 </head>
 <body>
 <!-- Not an official Rohlik product, and the page says so before anything else. -->
-<div class="fan-banner" role="note"><strong>Unofficial fan project</strong><span>not affiliated with Rohlik</span></div>
+<div class="fan-banner" role="note"><strong data-i18n="banner.title">Unofficial fan project</strong><span data-i18n="banner.note">not affiliated with Rohlik</span></div>
 <header class="topbar">
   <div class="brand">
     <img src="https://cdn.rohlik.cz/images/company/rohlik-logo-small.svg" alt="" class="brand-mark" />
     <div class="brand-text">
       <div class="brand-name">rohlicek</div>
-      <div class="brand-sub">your Rohlik shopping, just faster</div>
+      <div class="brand-sub" data-i18n="brand.sub">your Rohlik shopping, just faster</div>
     </div>
   </div>
-  <button id="generateBtn" class="btn btn-primary">Refresh</button>
+  <div class="topbar-actions">
+    <div class="lang-toggle" role="group" aria-label="Language / Jazyk">
+      <button type="button" data-lang="cs" lang="cs" aria-pressed="false">CS</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
+    <button id="generateBtn" class="btn btn-primary" data-i18n="button.refresh">Refresh</button>
+  </div>
 </header>
 
 <p id="status" class="status" role="status"></p>
 
-<nav id="sectionTabs" class="section-tabs" aria-label="Sections" hidden></nav>
+<nav id="sectionTabs" class="section-tabs" aria-label="Sections" data-i18n-aria="sections.aria" hidden></nav>
 
 <section id="usedUpSection" class="list-section">
-  <h2 id="usedUpTitle" class="section-title" hidden>Used up <span id="usedUpCount" class="section-count"></span></h2>
+  <h2 id="usedUpTitle" class="section-title" hidden><span data-i18n="section.usedUp">Used up</span> <span id="usedUpCount" class="section-count"></span></h2>
   <form id="requestForm" class="request-form">
     <input id="requestInput" type="text" maxlength="100" autocomplete="off"
-           placeholder="Used something up? e.g. milk" aria-label="Item you used up" />
-    <button type="submit" class="btn">Add</button>
+           placeholder="Used something up? e.g. milk" aria-label="Item you used up"
+           data-i18n-placeholder="request.placeholder" data-i18n-aria="request.aria" />
+    <button type="submit" class="btn" data-i18n="button.add">Add</button>
   </form>
   <div id="pendingRequests" class="pending-requests" hidden></div>
   <div id="usedUpList" class="item-list"></div>
@@ -50,7 +57,7 @@
 <section id="missingSection" class="list-section" hidden></section>
 
 <section id="readySection" class="list-section" hidden>
-  <h2 class="section-title">Ready to reorder <span id="readyCount" class="section-count"></span></h2>
+  <h2 class="section-title"><span data-i18n="section.ready">Ready to reorder</span> <span id="readyCount" class="section-count"></span></h2>
   <div id="grid" class="item-list"></div>
 </section>
 
@@ -58,12 +65,12 @@
 
 <footer id="summaryBar" class="summary-bar" hidden>
   <div class="summary-text">
-    <div><span id="count">0</span> items selected &middot; <span id="total">0 Kč</span></div>
+    <div><span id="selectedText">0 items selected</span> &middot; <span id="total">0 Kč</span></div>
     <div id="cartNote" class="cart-note" role="status" hidden></div>
   </div>
   <div class="summary-actions">
     <button id="addBtn" class="btn btn-primary">Add to Rohlik basket</button>
-    <a id="rohlikLink" class="btn" href="https://www.rohlik.cz/objednavka/prehled-kosiku" target="_blank" rel="noopener" aria-label="Take me to Rohlik"><span class="wide-only">Take me to </span>Rohlik &rarr;</a>
+    <a id="rohlikLink" class="btn" href="https://www.rohlik.cz/objednavka/prehled-kosiku" target="_blank" rel="noopener" aria-label="Take me to Rohlik" data-i18n-aria="link.takeMeAria"><span class="wide-only" data-i18n="link.takeMe">Take me to </span><span data-i18n="link.rohlik">Rohlik &rarr;</span></a>
   </div>
 </footer>
 
