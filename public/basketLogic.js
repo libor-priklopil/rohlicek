@@ -1,3 +1,5 @@
+import { t, getLanguage } from './i18n.js';
+
 export function fmt(n) {
   return (n ?? 0).toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
 }
@@ -65,7 +67,19 @@ export function addSlot(slot, usualQty) {
 }
 
 export function addLabel(usualQty) {
-  return usualQty > 1 ? `Add ${usualQty}` : 'Add';
+  return usualQty > 1 ? t('item.addQty', { n: usualQty }) : t('item.add');
+}
+
+// "kg", "piece" and the like, in the language on screen. An unknown unit is shown as sent.
+export function unitName(unit) {
+  const key = `unit.${unit}`;
+  const name = t(key);
+  return name === key ? unit : name;
+}
+
+// A clock time the way the language on screen writes it (24 hours in Czech).
+export function clockText(time) {
+  return new Date(time).toLocaleTimeString(getLanguage() === 'cs' ? 'cs-CZ' : [], { hour: '2-digit', minute: '2-digit' });
 }
 
 // Requests to show as chips: those without a card under "Used up". A fulfilled
@@ -85,10 +99,10 @@ export function activeRequests(usedUp) {
 // "Used up", which also holds the add box.
 export function sectionTabs({ usedUp, missing, items, discovery }) {
   return [
-    { id: 'usedUpSection', label: 'Used up', count: activeRequests(usedUp).length, always: true },
-    { id: 'missingSection', label: 'Missing', count: missing.length },
-    { id: 'readySection', label: 'Usual', count: items.length },
-    { id: 'discoverySection', label: 'Treats', count: discovery.length },
+    { id: 'usedUpSection', label: t('tab.usedUp'), count: activeRequests(usedUp).length, always: true },
+    { id: 'missingSection', label: t('tab.missing'), count: missing.length },
+    { id: 'readySection', label: t('tab.ready'), count: items.length },
+    { id: 'discoverySection', label: t('tab.treats'), count: discovery.length },
   ]
     .filter((tab) => tab.always || tab.count > 0)
     .map(({ id, label, count }) => ({ id, label, count }));
@@ -107,15 +121,15 @@ export function activeSection(positions, line, atEnd = false) {
 // The wording for a swap's saving against your usual item (worked out on the server).
 export function savingText(saving) {
   if (!saving) return '';
-  if (saving.basis === 'unit') return `${saving.percent}% cheaper per ${saving.unit}`;
+  if (saving.basis === 'unit') return t('saving.unit', { percent: saving.percent, unit: unitName(saving.unit) });
   const decimals = Number.isInteger(saving.amount) ? 0 : 2;
   const amount = saving.amount.toLocaleString('cs-CZ', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return `saves ${amount} Kč`;
+  return t('saving.pack', { amount });
 }
 
 // "205,29 Kč per kg". Empty when the unit is unknown — a bare number would mislead.
 export function unitPriceText({ unitPrice, priceUnit }) {
-  return unitPrice && priceUnit ? `${fmt(unitPrice)} per ${priceUnit}` : '';
+  return unitPrice && priceUnit ? t('price.perUnit', { price: fmt(unitPrice), unit: unitName(priceUnit) }) : '';
 }
 
 export function computeSummary(items, missing, discovery, state, usedUp = []) {
@@ -224,7 +238,7 @@ export function pendingCartChanges(payload, record) {
 // "Milk, Bread, Eggs and 4 more" — a long list would push the bottom bar up the screen.
 export function shortList(names, limit = 3) {
   if (names.length <= limit) return names.join(', ');
-  return `${names.slice(0, limit).join(', ')} and ${names.length - limit} more`;
+  return t('list.and', { names: names.slice(0, limit).join(', '), n: names.length - limit });
 }
 
 // Text made safe to place in HTML, including inside a quoted attribute. The DOM
@@ -251,20 +265,19 @@ export function shortDescription(text, max = 600) {
 
 // What the cart button should say. `sync` is null until the first successful add.
 export function cartButton(payload, sync) {
-  if (!sync) return { label: 'Add to Rohlik basket', done: false };
+  if (!sync) return { label: t('cart.add'), done: false };
   // The Rohlik basket no longer holds what was sent: the safe next step is a new list.
-  if (sync.gone) return { label: 'Get a new list', done: false, startsOver: true };
+  if (sync.gone) return { label: t('cart.newList'), done: false, startsOver: true };
   const changes = pendingCartChanges(payload, sync.record);
-  if (changes > 0) return { label: `Update basket (${changes} change${changes === 1 ? '' : 's'})`, done: false };
+  if (changes > 0) return { label: t('cart.update', { n: changes }), done: false };
   const missing = sync.shortfalls.length;
   if (missing > 0) {
-    const items = `item${missing === 1 ? '' : 's'}`;
     // "landed" marks items that were in the cart and have since been taken out.
     const removed = sync.shortfalls.every((s) => s.landed);
-    return { label: removed ? `Put back ${missing} ${items}` : `Retry ${missing} missing ${items}`, done: false };
+    return { label: removed ? t('cart.putBack', { n: missing }) : t('cart.retry', { n: missing }), done: false };
   }
-  if (sync.confirmed === 0) return { label: '✓ Basket updated', done: true };
-  return { label: `✓ ${sync.confirmed} item${sync.confirmed === 1 ? '' : 's'} in basket`, done: true };
+  if (sync.confirmed === 0) return { label: t('cart.updatedDone'), done: true };
+  return { label: t('cart.inBasket', { n: sync.confirmed }), done: true };
 }
 
 export function findDisplayable(items, missing, discovery, id, usedUp = []) {

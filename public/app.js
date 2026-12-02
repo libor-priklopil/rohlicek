@@ -26,7 +26,9 @@ import {
   computeSummary,
   buildCartPayload,
   findDisplayable,
+  clockText,
 } from './basketLogic.js';
+import { t, getLanguage, setLanguage, detectLanguage, LANGUAGE_KEY } from './i18n.js';
 import { isExpired, loadBasket, saveBasket, stillWanted } from './savedBasket.js';
 
 const state = new Map();
@@ -78,8 +80,43 @@ const cartNote = document.getElementById('cartNote');
 const modalWrap = document.getElementById('modalWrap');
 const modalCard = document.getElementById('modalCard');
 
-function setStatus(text) {
-  statusEl.textContent = text;
+// Messages are remembered as a key plus values, not as finished text, so they can
+// be written again in the other language when you switch.
+let statusMsg = null;
+function setStatus(key, params) {
+  statusMsg = key ? { key, params } : null;
+  paintStatus();
+}
+
+function paintStatus() {
+  if (!statusMsg) { statusEl.textContent = ''; return; }
+  const suffix = statusMsg.keepError ? t('status.keepFailedSuffix', { error: statusMsg.keepError }) : '';
+  statusEl.textContent = t(statusMsg.key, statusMsg.params) + suffix;
+}
+
+// HTML built from a message: always escaped, whatever the message holds.
+const te = (key, params) => escapeHtml(t(key, params));
+
+let generateKey = 'button.refresh';
+function setGenerateLabel(key) {
+  generateKey = key;
+  generateBtn.textContent = t(key);
+}
+
+let greetingName = '';
+function paintWelcome() {
+  welcomeTitle.textContent = greetingName ? t('welcome.helloName', { name: greetingName }) : t('welcome.hello');
+}
+
+function applyStaticText() {
+  document.documentElement.lang = getLanguage();
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder);
+  for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+  for (const b of document.querySelectorAll('.lang-toggle [data-lang]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.lang === getLanguage()));
+  }
+  paintWelcome();
 }
 
 
@@ -102,7 +139,8 @@ async function loadGreeting() {
     const res = await fetch('/api/greeting');
     if (!res.ok) return;
     const { name } = await res.json();
-    if (name) welcomeTitle.textContent = `Hello, ${name}!`;
+    greetingName = name ?? '';
+    paintWelcome();
   } catch {
     // the plain "Hello!" stays
   }
@@ -125,9 +163,7 @@ const SKELETON_ROW = `
   </div>`;
 loadingRows.innerHTML = SKELETON_ROW.repeat(6);
 
-function clockTime(time) {
-  return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
+const clockTime = clockText;
 
 function save({ changed = true } = {}) {
   if (!generatedAt) return;
@@ -147,7 +183,7 @@ function save({ changed = true } = {}) {
 function showLoading() {
   loading = true;
   generateBtn.disabled = true;
-  generateBtn.textContent = 'Loading…';
+  setGenerateLabel('button.loading');
   welcomeState.hidden = generatedAt > 0;
   loadingRows.hidden = false;
   for (const el of [readySection, missingSection, discoverySection, tabsEl, usedUpTitle, usedUpList, summaryBar]) el.hidden = true;
@@ -159,7 +195,7 @@ function showBasket() {
   readySection.hidden = false;
   usedUpList.hidden = false;
   if (items.length === 0 && missing.length === 0 && discovery.length === 0 && usedUp.length === 0) {
-    grid.innerHTML = '<p class="empty-state">No frequent items found yet — need more order history.</p>';
+    grid.innerHTML = `<p class="empty-state">${te('status.empty')}</p>`;
   } else {
     render();
     summaryBar.hidden = false;
@@ -169,7 +205,7 @@ function showBasket() {
 async function generateBasket() {
   if (loading || cartBusy) return;
   showLoading();
-  setStatus('Fetching order history, checking discounts and stock — this can take up to 20 seconds…');
+  setStatus('status.fetching');
   try {
     const res = await fetch('/api/basket');
     if (!res.ok) throw new Error((await res.json()).error || res.statusText);
@@ -209,23 +245,23 @@ async function generateBasket() {
     generatedAt = Date.now();
     showBasket();
     save();
-    const keepNote = data.keep?.error ? ` Google Keep sync failed: ${data.keep.error}` : '';
-    setStatus(`Generated from your last ${data.totalOrders} orders.${keepNote}`);
+    statusMsg = { key: 'status.generated', params: { n: data.totalOrders }, keepError: data.keep?.error };
+    paintStatus();
     loadPendingRequests();
   } catch (err) {
     // A failed refresh keeps what you had, choices included.
     if (generatedAt) {
       showBasket();
-      setStatus(`Could not refresh (${err.message}). Showing your list from ${clockTime(generatedAt)}.`);
+      setStatus('status.refreshFailed', { error: err.message, time: clockTime(generatedAt) });
     } else {
       loadingRows.hidden = true;
       usedUpList.hidden = false;
-      setStatus('Could not load your list: ' + err.message);
+      setStatus('status.loadFailed', { error: err.message });
     }
   } finally {
     loading = false;
     generateBtn.disabled = false;
-    generateBtn.textContent = generatedAt ? 'Refresh' : 'Try again';
+    setGenerateLabel(generatedAt ? 'button.refresh' : 'button.tryAgain');
   }
 }
 
@@ -240,8 +276,8 @@ function restore(saved) {
     generatedAt = saved.generatedAt;
     lastChangeAt = saved.savedAt;
     showBasket();
-    generateBtn.textContent = 'Refresh';
-    setStatus(`Your list from ${clockTime(generatedAt)}. Press Refresh for a new one.`);
+    setGenerateLabel('button.refresh');
+    setStatus('status.restored', { time: clockTime(generatedAt) });
     return true;
   } catch (err) {
     console.error('Could not restore the saved basket:', err);
@@ -256,8 +292,8 @@ function render() {
   usedUpList.innerHTML = usedUp.map(usedUpHtml).join('');
   readyCount.textContent = items.length;
   grid.innerHTML = items.map(readyHtml).join('');
-  renderSection(missingSection, 'Missing today', missing.map(missingHtml));
-  renderSection(discoverySection, 'Treat yourself', discovery.map(discoveryHtml));
+  renderSection(missingSection, t('section.missing'), missing.map(missingHtml));
+  renderSection(discoverySection, t('section.treats'), discovery.map(discoveryHtml));
   renderPendingRequests();
   updateSummary();
   renderTabs();
@@ -267,12 +303,12 @@ function renderSection(section, title, rows) {
   section.hidden = rows.length === 0;
   section.innerHTML = rows.length === 0
     ? ''
-    : `<h2 class="section-title">${title} <span class="section-count">${rows.length}</span></h2><div class="item-list">${rows.join('')}</div>`;
+    : `<h2 class="section-title">${escapeHtml(title)} <span class="section-count">${rows.length}</span></h2><div class="item-list">${rows.join('')}</div>`;
 }
 
 function renderTabs() {
   tabsEl.innerHTML = sectionTabs({ usedUp, missing, items, discovery })
-    .map((tab) => `<a class="section-tab" href="#${tab.id}" data-target="${tab.id}">${tab.label} <span>${tab.count}</span></a>`)
+    .map((tab) => `<a class="section-tab" href="#${tab.id}" data-target="${tab.id}">${escapeHtml(tab.label)} <span>${tab.count}</span></a>`)
     .join('');
   tabsEl.hidden = false;
   markActiveTab();
@@ -315,11 +351,11 @@ function itemHtml({ key, product, meta, usualQty, markSkipped = false, notes = [
   // A screen reader lands on these buttons one by one, so each must say which product.
   const nameForLabel = escapeHtml(product.name);
   const control = skipped
-    ? `<button class="add-btn" aria-label="${addLabel(usualQty)}: ${nameForLabel}" onclick="addItem('${k}', ${usualQty})">${addLabel(usualQty)}</button>`
+    ? `<button class="add-btn" aria-label="${escapeHtml(addLabel(usualQty))}: ${nameForLabel}" onclick="addItem('${k}', ${usualQty})">${escapeHtml(addLabel(usualQty))}</button>`
     : `<div class="stepper">
-        <button aria-label="${slot.qty === 1 ? 'Skip' : 'One fewer'}: ${nameForLabel}" onclick="stepItem('${k}', -1)">−</button>
+        <button aria-label="${te(slot.qty === 1 ? 'item.skip' : 'item.oneFewer')}: ${nameForLabel}" onclick="stepItem('${k}', -1)">−</button>
         <span>${slot.qty}</span>
-        <button aria-label="One more: ${nameForLabel}" onclick="stepItem('${k}', 1)">+</button>
+        <button aria-label="${te('item.oneMore')}: ${nameForLabel}" onclick="stepItem('${k}', 1)">+</button>
       </div>`;
 
   return `
@@ -331,7 +367,7 @@ function itemHtml({ key, product, meta, usualQty, markSkipped = false, notes = [
         </button>
         <div class="item-info">
           <button class="item-name" onclick="openDetail(${product.id})">${escapeHtml(product.name)}</button>
-          <div class="item-meta">${skipped && markSkipped ? 'Skipped · ' : ''}${escapeHtml(meta)}</div>
+          <div class="item-meta">${skipped && markSkipped ? te('item.skipped') + ' · ' : ''}${escapeHtml(meta)}</div>
           <div class="item-price">
             <span class="price-sale">${fmt(priceOf(product))}</span>
             ${product.salePrice ? `<span class="price-orig">${fmt(product.originalPrice)}</span>` : ''}
@@ -355,7 +391,7 @@ function readyHtml(item) {
   return itemHtml({
     key: basketKey(item.id),
     product: variant,
-    meta: joinMeta(variant.amount, `bought ${item.frequency} of ${item.totalOrders}`),
+    meta: joinMeta(variant.amount, t('item.bought', { n: item.frequency, total: item.totalOrders })),
     usualQty: item.suggestedQty,
     markSkipped: true,
     swaps: (item.alternatives ?? []).map((alt) => swapHtml(item, alt, slot.activeId === alt.id)),
@@ -363,24 +399,25 @@ function readyHtml(item) {
 }
 
 function swapHtml(item, alt, active) {
-  const saving = alt.saving?.basis === 'pack' ? `Cheaper: ${savingText(alt.saving)}` : savingText(alt.saving);
-  const detail = active ? `Your usual: ${item.name}` : joinMeta(alt.name, alt.amount, fmt(priceOf(alt)));
+  const saving = alt.saving?.basis === 'pack' ? t('swap.cheaper', { saving: savingText(alt.saving) }) : savingText(alt.saving);
+  const detail = active ? t('swap.yourUsual', { name: item.name }) : joinMeta(alt.name, alt.amount, fmt(priceOf(alt)));
   return `
     <button class="swap-strip" onclick="useAlternative(${item.id}, ${active ? item.id : alt.id})">
       <span class="swap-text">
-        <span class="swap-saving">${active ? 'Swapped' : escapeHtml(saving)}</span>
+        <span class="swap-saving">${active ? te('swap.swapped') : escapeHtml(saving)}</span>
         <span class="swap-detail">${escapeHtml(detail)}</span>
       </span>
-      <span class="row-action">${active ? 'Undo' : 'Swap'}</span>
+      <span class="row-action">${te(active ? 'button.undo' : 'button.swap')}</span>
     </button>`;
 }
 
 // "N other options": a toggle plus, when open, one "Choose" row per option.
-function optionsHtml(key, others, noun, describe) {
+function optionsHtml(key, others, nounKey, describe) {
   if (others.length === 0) return '';
   const k = escapeHtml(key);
   const open = expanded.has(key);
-  const label = `${open ? 'Hide ' : ''}${others.length} other ${noun}${others.length > 1 ? 's' : ''}`;
+  const count = t(nounKey, { n: others.length });
+  const label = open ? t('options.hide', { label: count }) : count;
   const rows = others.map((option) => `
     <button class="option" onclick="chooseOption('${k}', ${option.id})">
       ${option.image ? `<img class="option-img" src="${escapeHtml(option.image)}" alt="" loading="lazy">` : ''}
@@ -388,10 +425,10 @@ function optionsHtml(key, others, noun, describe) {
         <span class="option-name">${escapeHtml(option.name)}</span>
         <span class="option-detail">${escapeHtml(describe(option))}</span>
       </span>
-      <span class="row-action">Choose</span>
+      <span class="row-action">${te('button.choose')}</span>
     </button>`).join('');
   return `
-    <button class="link-btn" aria-expanded="${open}" onclick="toggleOptions('${k}')">${label}</button>
+    <button class="link-btn" aria-expanded="${open}" onclick="toggleOptions('${k}')">${escapeHtml(label)}</button>
     ${open ? `<div class="item-options">${rows}</div>` : ''}`;
 }
 
@@ -401,23 +438,23 @@ function describeOption(option) {
 }
 
 function optionOriginText(option) {
-  return option.source === 'history' ? 'you buy this often' : 'new to you';
+  return t(option.source === 'history' ? 'item.youBuyOften' : 'item.newToYou');
 }
 
 function removeRequestHtml(r) {
-  return `<button class="link-btn remove" onclick="dismissRequest('${escapeHtml(r.id)}')">Remove this request</button>`;
+  return `<button class="link-btn remove" onclick="dismissRequest('${escapeHtml(r.id)}')">${te('request.remove')}</button>`;
 }
 
 function undoButtonHtml(id, text, className) {
   const rid = escapeHtml(id);
-  return `<button class="${className}" data-undo="${rid}" aria-label="Undo removing ${escapeHtml(text)}" onclick="undoRemove('${rid}')">Undo</button>`;
+  return `<button class="${className}" data-undo="${rid}" aria-label="${te('request.undoAria', { text })}" onclick="undoRemove('${rid}')">${te('button.undo')}</button>`;
 }
 
 function usedUpHtml(r) {
   if (r.removed) {
     return `
       <article class="item removed">
-        <span class="removed-text">Removed “${escapeHtml(r.text)}”</span>
+        <span class="removed-text">${te('request.removed', { text: r.text })}</span>
         ${undoButtonHtml(r.id, r.text, 'link-btn')}
       </article>`;
   }
@@ -426,7 +463,7 @@ function usedUpHtml(r) {
     return `
       <article class="item">
         <div class="item-plain">${escapeHtml(r.text)}</div>
-        <div class="item-meta">No in-stock match found on Rohlik.</div>
+        <div class="item-meta">${te('request.noMatch')}</div>
         ${removeRequestHtml(r)}
       </article>`;
   }
@@ -437,9 +474,9 @@ function usedUpHtml(r) {
   const others = options.filter((o) => o.id !== variant.id);
   const inCart = slot.accepted && cartSync?.record.some((entry) => entry.id === variant.id && entry.want > 0)
     && !cartSync.gone && !cartSync.shortfalls.some((short) => short.id === variant.id);
-  const notes = [{ text: `You asked for “${r.text}”` }];
-  if (variant.inBasket) notes.push({ text: 'Also in Ready to reorder — selecting both adds it twice', warning: true });
-  if (inCart) notes.push({ text: '✓ In your Rohlik basket' });
+  const notes = [{ text: t('request.asked', { text: r.text }) }];
+  if (variant.inBasket) notes.push({ text: t('request.alsoUsual'), warning: true });
+  if (inCart) notes.push({ text: t('item.inBasket') });
   // Once fulfilled there is no request left to remove — skipping + update takes it out.
   // With other options, "remove" sits inside the opened list to keep the row short.
   const canRemove = !fulfilledRequests.has(r.id) && (others.length === 0 || expanded.has(key));
@@ -451,15 +488,15 @@ function usedUpHtml(r) {
     usualQty: 1,
     markSkipped: true,
     notes,
-    more: optionsHtml(key, others, 'option', (o) => joinMeta(describeOption(o), optionOriginText(o)))
+    more: optionsHtml(key, others, 'options.otherOptions', (o) => joinMeta(describeOption(o), optionOriginText(o)))
       + (canRemove ? removeRequestHtml(r) : ''),
   });
 }
 
 function missingReasonText(reason) {
-  if (reason === 'preorder') return "not available for today's delivery";
-  if (reason === 'unavailable') return 'currently out of stock';
-  return 'no longer available';
+  if (reason === 'preorder') return t('reason.preorder');
+  if (reason === 'unavailable') return t('reason.unavailable');
+  return t('reason.gone');
 }
 
 function missingHtml(m) {
@@ -469,7 +506,7 @@ function missingHtml(m) {
     return `
       <article class="item">
         <div class="item-plain">${escapeHtml(m.name)}</div>
-        <div class="item-meta">Usually bought ${m.frequency} of ${m.totalOrders}, ${reason} — no in-stock substitute found.</div>
+        <div class="item-meta">${te('item.missingNoSub', { n: m.frequency, total: m.totalOrders, reason })}</div>
       </article>`;
   }
 
@@ -478,21 +515,21 @@ function missingHtml(m) {
   return itemHtml({
     key,
     product: variant,
-    meta: joinMeta(variant.amount, `usually bought ${m.frequency} of ${m.totalOrders}`),
+    meta: joinMeta(variant.amount, t('item.usuallyBought', { n: m.frequency, total: m.totalOrders })),
     usualQty: m.suggestedQty || 1,
-    notes: [{ text: `Instead of ${m.name}: ${reason}`, warning: true }],
-    more: optionsHtml(key, subs.filter((sub) => sub.id !== variant.id), 'substitute', describeOption),
+    notes: [{ text: t('item.insteadOf', { name: m.name, reason }), warning: true }],
+    more: optionsHtml(key, subs.filter((sub) => sub.id !== variant.id), 'options.otherSubstitutes', describeOption),
   });
 }
 
 function discoveryHtml(d) {
-  const category = d.category.charAt(0).toUpperCase() + d.category.slice(1);
+  const category = categoryLabel(d.category);
   return itemHtml({ key: discoveryKey(d.id), product: d, meta: joinMeta(category, d.amount), usualQty: 1 });
 }
 
 function updateSummary() {
   const { count, total } = computeSummary(items, missing, discovery, state, usedUp);
-  document.getElementById('count').textContent = count;
+  document.getElementById('selectedText').textContent = t('summary.selected', { n: count });
   document.getElementById('total').textContent = fmt(total);
   updateCartButtons();
 }
@@ -512,39 +549,56 @@ function updateCartButtons() {
   rohlikLink.classList.toggle('btn-primary', done);
 }
 
-function showCartNote(text, warning = false) {
+// Like the status line, the note under the totals is kept as a recipe for its text,
+// so switching language writes it again.
+let noteRender = null;
+function paintNote(text, warning) {
   cartNote.textContent = text;
   cartNote.classList.toggle('warning', warning);
   cartNote.hidden = !text;
 }
+function setNote(render) {
+  noteRender = render;
+  if (render) render();
+  else paintNote('', false);
+}
+// `textFn` returns the text when called; pass nothing to clear the note.
+function showCartNote(textFn, warning = false) {
+  setNote(textFn ? () => paintNote(textFn(), warning) : null);
+}
 
 function productNames(shortfalls) {
-  return shortList(shortfalls.map((s) => findDisplayable(items, missing, discovery, s.id, usedUp)?.name ?? `product ${s.id}`));
+  return shortList(shortfalls.map((s) => findDisplayable(items, missing, discovery, s.id, usedUp)?.name ?? t('list.product', { id: s.id })));
 }
 
 function cartResultNote({ changed, shortfalls, error, keep }) {
-  const time = clockTime(Date.now());
-  const parts = [];
-  if (shortfalls.length > 0) {
-    parts.push(`Not added: ${productNames(shortfalls)}.${error ? ` (${error})` : ''}`);
-  } else {
-    parts.push(changed > 0 ? `Rohlik basket updated at ${time}.` : `Already up to date at ${time}.`);
-  }
-  if (keep?.error) parts.push(`Still on your Google Keep list (${keep.error}).`);
-  else if (keep?.deleted > 0) parts.push(`Cleared ${keep.deleted} from your Google Keep list.`);
-  return parts.join(' ');
+  const when = Date.now();
+  return () => {
+    const time = clockTime(when);
+    const parts = [];
+    if (shortfalls.length > 0) {
+      parts.push(t(error ? 'cart.notAddedError' : 'cart.notAdded', { names: productNames(shortfalls), error }));
+    } else {
+      parts.push(t(changed > 0 ? 'cart.basketUpdated' : 'cart.upToDate', { time }));
+    }
+    if (keep?.error) parts.push(t('cart.keepStill', { error: keep.error }));
+    else if (keep?.deleted > 0) parts.push(t('cart.keepCleared', { n: keep.deleted }));
+    return parts.join(' ');
+  };
 }
 
 // Shown when the Rohlik basket no longer holds what was sent. Re-adding is possible, but
 // deliberately the smaller, second choice.
 function showGoneNote() {
-  showCartNote('These are no longer in your Rohlik basket. If you’ve ordered, get a new list.', true);
-  const again = document.createElement('button');
-  again.type = 'button';
-  again.className = 'note-btn';
-  again.textContent = 'Add these items again';
-  again.addEventListener('click', () => sendToCart({ refill: true }));
-  cartNote.append(again);
+  setNote(() => {
+    paintNote(t('cart.gone'), true);
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'note-btn';
+    again.textContent = t('cart.addAgain');
+    again.addEventListener('click', () => sendToCart({ refill: true }));
+    cartNote.append(again);
+  });
 }
 
 let lastCartCheck = 0;
@@ -571,10 +625,11 @@ async function verifyCart() {
       showGoneNote();
     } else if (found.shortfalls.length > 0) {
       const removed = found.shortfalls.filter((s) => s.landed);
-      const label = removed.length === found.shortfalls.length ? 'No longer in your Rohlik basket' : 'Not in your Rohlik basket';
-      showCartNote(`${label}: ${productNames(found.shortfalls)}.`, true);
+      const key = removed.length === found.shortfalls.length ? 'cart.noLonger' : 'cart.notIn';
+      const shortfalls = found.shortfalls;
+      showCartNote(() => t(key, { names: productNames(shortfalls) }), true);
     } else if (wasOff) {
-      showCartNote('Your Rohlik basket matches again.');
+      showCartNote(() => t('cart.matches'));
     }
     render();
     save({ changed: false });
@@ -650,11 +705,11 @@ window.dismissRequest = async (id) => {
     }
     pendingRequests = pendingRequests.filter((r) => r.id !== id);
     redrawRequests();
-    setStatus(`Removed “${text}”.`);
+    setStatus('status.removed', { text });
     document.querySelector(`[data-undo="${id}"]`)?.focus({ preventScroll: true });
     await loadPendingRequests();
   } catch (err) {
-    setStatus('Could not remove request: ' + err.message);
+    setStatus('status.removeFailed', { error: err.message });
   }
 };
 
@@ -678,35 +733,46 @@ window.undoRemove = async (id) => {
     removedChips = removedChips.filter((r) => r.id !== id);
     await loadPendingRequests();
     redrawRequests();
-    setStatus(`“${text}” is back.`);
+    setStatus('status.back', { text });
   } catch (err) {
-    setStatus('Could not undo: ' + err.message);
+    setStatus('status.undoFailed', { error: err.message });
   }
 };
 
+function categoryLabel(category) {
+  const key = `category.${category}`;
+  const name = t(key);
+  if (name !== key) return name;
+  const raw = String(category ?? '');
+  return raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
 function detailContextLine(it) {
   if (it.kind === 'item') {
-    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">Bought in ${it.frequency} of your last ${it.totalOrders} orders.</div>`;
+    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">${te('detail.bought', { n: it.frequency, total: it.totalOrders })}</div>`;
   }
   if (it.kind === 'alternative' || it.kind === 'substitute') {
-    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">Alternative for ${escapeHtml(it.forItem)}.</div>`;
+    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">${te('detail.alternative', { name: it.forItem })}</div>`;
   }
   if (it.kind === 'usedUp') {
-    const origin = it.source === 'history' ? 'you buy this often' : 'new to you';
-    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">Match for “${escapeHtml(it.forItem)}” — ${origin}.</div>`;
+    const origin = t(it.source === 'history' ? 'item.youBuyOften' : 'item.newToYou');
+    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">${te('detail.match', { name: it.forItem, origin })}</div>`;
   }
   if (it.kind === 'discovery') {
-    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">Outside your usual ${escapeHtml(it.category)} picks.</div>`;
+    return `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">${te('detail.outside', { category: categoryLabel(it.category) })}</div>`;
   }
   return '';
 }
 
+let openDetailId = null;
+
 window.openDetail = (id) => {
   const it = findDisplayable(items, missing, discovery, id, usedUp);
   if (!it) return;
+  openDetailId = id;
   const price = priceOf(it);
   modalCard.innerHTML = `
-    <button class="modal-close" aria-label="Close" onclick="closeDetail()">×</button>
+    <button class="modal-close" aria-label="${te('button.close')}" onclick="closeDetail()">×</button>
     ${it.image ? `<img class="modal-img" src="${escapeHtml(it.image)}" alt="">` : ''}
     <h2 id="modalTitle" class="modal-title">${escapeHtml(it.name)}</h2>
     <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">${escapeHtml(it.amount || '')}${it.origin ? ' · ' + escapeHtml(it.origin) : ''}</div>
@@ -749,18 +815,21 @@ addBtn.addEventListener('click', () => {
   else sendToCart();
 });
 
+let busyKey = null;
+
 async function sendToCart({ refill = false } = {}) {
   if (cartBusy || loading) return;
   const payload = currentPayload();
   const previous = cartSync?.record ?? [];
   if (payload.length === 0 && previous.length === 0) {
-    showCartNote('Nothing selected to add.', true);
+    showCartNote(() => t('cart.nothing'), true);
     return;
   }
   cartBusy = true;
   addBtn.disabled = true;
   generateBtn.disabled = true;
-  addBtn.textContent = cartSync ? 'Updating basket…' : 'Adding to basket…';
+  busyKey = cartSync ? 'cart.updating' : 'cart.adding';
+  addBtn.textContent = t(busyKey);
   showCartNote('');
   try {
     const res = await fetch('/api/cart', {
@@ -777,7 +846,7 @@ async function sendToCart({ refill = false } = {}) {
     else showCartNote(cartResultNote(result), result.shortfalls.length > 0 || Boolean(result.keep?.error));
     loadPendingRequests();
   } catch (err) {
-    showCartNote('Could not update the Rohlik basket: ' + err.message, true);
+    showCartNote(() => t('cart.failed', { error: err.message }), true);
   } finally {
     cartBusy = false;
     addBtn.disabled = false;
@@ -809,13 +878,13 @@ function renderPendingRequests() {
   pendingEl.hidden = waiting.length + removed.length === 0;
   const chips = waiting.map((r) => `
     <span class="pending-chip">${escapeHtml(r.text)}
-      <button class="chip-remove" aria-label="Remove ${escapeHtml(r.text)}" onclick="dismissRequest('${escapeHtml(r.id)}')">×</button>
+      <button class="chip-remove" aria-label="${te('request.removeChip', { text: r.text })}" onclick="dismissRequest('${escapeHtml(r.id)}')">×</button>
     </span>`).join('');
   const undos = removed.map((r) => `
-    <span class="pending-chip removed">Removed “${escapeHtml(r.text)}”
+    <span class="pending-chip removed">${te('request.removed', { text: r.text })}
       ${undoButtonHtml(r.id, r.text, 'chip-undo')}
     </span>`).join('');
-  pendingEl.innerHTML = (waiting.length > 0 ? `<span>Not matched yet:</span>${chips}` : '') + undos;
+  pendingEl.innerHTML = (waiting.length > 0 ? `<span>${te('request.notMatched')}</span>${chips}` : '') + undos;
 }
 
 requestForm.addEventListener('submit', async (e) => {
@@ -831,10 +900,10 @@ requestForm.addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error((await res.json()).error || res.statusText);
     const { added } = await res.json();
     requestInput.value = '';
-    setStatus(added ? `Added “${text}”. Press Refresh to see matches.` : `“${text}” has already been asked for.`);
+    setStatus(added ? 'status.added' : 'status.alreadyAsked', { text });
     await loadPendingRequests();
   } catch (err) {
-    setStatus('Could not add item: ' + err.message);
+    setStatus('status.addFailed', { error: err.message });
   }
 });
 
@@ -846,11 +915,35 @@ async function syncKeepRequests() {
     const { requests, keep } = await res.json();
     pendingRequests = requests ?? [];
     renderPendingRequests();
-    if (keep?.error) setStatus('Google Keep sync failed: ' + keep.error);
-    else if (keep?.imported > 0) setStatus(`Picked up ${keep.imported} new item${keep.imported === 1 ? '' : 's'} from Google Keep. Press Refresh to see matches.`);
+    if (keep?.error) setStatus('status.keepFailed', { error: keep.error });
+    else if (keep?.imported > 0) setStatus('status.keepPicked', { n: keep.imported });
   } catch {
     // offline or server restarting — the stored list is already showing
   }
+}
+
+// Switching language rewrites everything on screen in place: fixed text, the list,
+// the open popup, the status line and the note under the totals.
+function relocalize() {
+  applyStaticText();
+  setGenerateLabel(generateKey);
+  paintStatus();
+  noteRender?.();
+  if (generatedAt && !loading) {
+    showBasket();
+    if (cartBusy) addBtn.textContent = t(busyKey);
+  }
+  if (modalWrap.open && openDetailId !== null) window.openDetail(openDetailId);
+}
+
+function chooseLanguage(lang) {
+  setLanguage(lang);
+  try { storage?.setItem(LANGUAGE_KEY, getLanguage()); } catch { /* the choice just isn't remembered */ }
+  relocalize();
+}
+
+for (const button of document.querySelectorAll('.lang-toggle [data-lang]')) {
+  button.addEventListener('click', () => chooseLanguage(button.dataset.lang));
 }
 
 // Opening the page shows the basket you were working on, or fetches a new one.
@@ -883,4 +976,9 @@ document.addEventListener('visibilitychange', onReturn);
 // Switching between windows on a computer doesn't change visibility.
 window.addEventListener('focus', onReturn);
 
+let savedLanguage = null;
+try { savedLanguage = storage?.getItem(LANGUAGE_KEY); } catch { /* blocked storage: detect from the browser */ }
+setLanguage(detectLanguage(savedLanguage, navigator.languages));
+applyStaticText();
+setGenerateLabel('button.refresh');
 start();

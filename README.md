@@ -16,10 +16,11 @@ It runs on your own computer. Nothing is hosted anywhere, and the page is reacha
 It talks to Rohlik's MCP service with your own login. The optional Google Keep link relies on an unofficial library that Google can break at any time.
 
 <p align="center">
-  <img src="docs/screenshots/phone-list.png" width="24%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
-  <img src="docs/screenshots/phone-basket.png" width="24%" alt="Ready-to-reorder items with a cheaper swap, and the button showing 11 items in the basket" />
-  <img src="docs/screenshots/phone-popup.png" width="24%" alt="A product popup" />
-  <img src="docs/screenshots/desktop.png" width="24%" alt="The same list on a wide screen, as picture cards" />
+  <img src="docs/screenshots/phone-list.png" width="19%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
+  <img src="docs/screenshots/phone-basket.png" width="19%" alt="Ready-to-reorder items with a cheaper swap, and the button showing 11 items in the basket" />
+  <img src="docs/screenshots/phone-popup.png" width="19%" alt="A product popup" />
+  <img src="docs/screenshots/phone-cs.png" width="19%" alt="The same list in Czech" />
+  <img src="docs/screenshots/desktop.png" width="19%" alt="The same list on a wide screen, as picture cards" />
 </p>
 
 <sub>Screenshots use made-up products and prices, not a real order history.</sub>
@@ -39,6 +40,7 @@ Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a deliv
 
 ### Design choices worth knowing
 
+- **Czech and English.** A **CS | EN** switch at the top changes the whole page at once, including notes already on screen. It starts in your browser's language (Czech or Slovak browsers get Czech, everything else English) and remembers your choice. Product names and descriptions come from Rohlik and are always Czech.
 - **Basket vs. list.** The *basket* is what is in Rohlik. The *list* is what this app proposes.
 - **Opening the page fetches a list straight away**, with placeholder rows while it loads. The list and your choices are saved in that browser for 30 minutes after your last change, so a reload shows them again without waiting. After that, or when you press Refresh, a new list is fetched and replaces your choices.
 - **Decisions first, tabs on top.** Sections that need a decision come before settled ones. Once a list exists, tabs with item counts stay at the top of the screen and jump to each section.
@@ -230,6 +232,7 @@ These cover the logic, using stand-ins for Rohlik and Keep. They don't check sty
 - Swaps come from only the first few search results for your usual item's name, so good ones can be missed. If that search doesn't return the item itself, no swaps are offered for it. A different flavour from the same brand can still pass as a swap.
 - Search often leaves out an unavailable item, so substitutes for it are matched on name and price alone and can be poor.
 - Adding to the basket has been checked against a real Rohlik basket with one product, not with a full basket.
+- A few technical error messages (for example when Rohlik can't be reached) come from the server and are shown in English in both languages.
 - Screen-reader support has been built to standard patterns but not tried with an actual screen reader.
 
 ## Contributing
