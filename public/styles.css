@@ -53,7 +53,27 @@ button { font-family: inherit; }
   letter-spacing: -0.01em;
   color: var(--ink);
 }
-.brand-dot { color: var(--amber); }
+.brand-text { min-width: 0; }
+.fan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: -1.5rem -1.5rem 1.25rem;
+  padding: 9px 14px;
+  background: var(--amber-light);
+  border-bottom: 2px solid var(--amber);
+  color: var(--amber-text);
+  font-size: 13px;
+  text-align: center;
+}
+.fan-banner strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .brand-sub {
   font-size: 12px;
   color: var(--text-secondary);
@@ -615,8 +635,8 @@ body:has(.modal-wrap[open]) { overflow: hidden; }
     padding: 10px 12px;
     background: var(--surface);
   }
-  .brand-sub,
   .wide-only { display: none; }
+  .fan-banner { margin: 0; }
   .status,
   .request-form,
   .pending-requests { padding: 0 12px; }
