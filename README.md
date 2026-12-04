@@ -2,6 +2,8 @@
 
 **Your Rohlik shopping, just faster.**
 
+**Version 1.1** · [What's new](CHANGELOG.md) · [How to update](#how-to-update)
+
 [![CI](https://github.com/libor-priklopil/rohlicek/actions/workflows/ci.yml/badge.svg)](https://github.com/libor-priklopil/rohlicek/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -184,7 +186,7 @@ The terminal prints the addresses it is listening on. Open <http://127.0.0.1:417
 
 **5. Sign in to Rohlik (first time only).** When the page first asks for a list, a browser window opens so you can authorise the app with your Rohlik account. After that, it's remembered. If nothing seems to happen, wait up to a minute: the first connection is slow.
 
-To stop the app, press Ctrl+C in the terminal. It does not start by itself; run `npm start` again when you want it. To update, run `git pull` and `npm install` again; [CHANGELOG.md](CHANGELOG.md) says what changed in each version.
+To stop the app, press Ctrl+C in the terminal. It does not start by itself; run `npm start` again when you want it.
 
 ### Settings (`server/.env`)
 
@@ -230,6 +232,24 @@ Rohlik's catalogue is in Czech, so items said in Czech match most reliably. Item
 5. Restart the app and open the page. The line under the title says "Picked up N new items from Google Keep" when it finds something, or "Google Keep sync failed" with the reason when it can't. Press Refresh to see the matches.
 
 The script writes the `KEEP_*` entries into `server/.env`.
+
+## How to update
+
+Already using rohlicek? Open a terminal in your `rohlicek` folder and run these, one after another:
+
+```bash
+git pull
+cd server
+npm install
+```
+
+If you use voice shopping, also run this (still in the `server` folder):
+
+```bash
+python -m pip install -r keep/requirements.txt
+```
+
+Then stop the app (press Ctrl+C where it is running) and start it again with `npm start`. Your settings and your list of requests are kept. [What's new](CHANGELOG.md) describes each version.
 
 ## Safety and privacy
 

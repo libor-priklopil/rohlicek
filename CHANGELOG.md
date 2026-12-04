@@ -40,10 +40,4 @@ The app now looks at how often you buy each item and when you last bought it, an
 
 ## How to update
 
-Open a terminal in your `rohlicek` folder and run these three commands, one after another. Then stop the app (press Ctrl+C where it is running) and start it again.
-
-```bash
-git pull
-cd server
-npm install
-```
+See [How to update](README.md#how-to-update).
