@@ -1,7 +1,7 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { t, setLanguage, getLanguage, detectLanguage, messageKeys, rawMessage } from './i18n.js';
-import { cartButton, savingText, unitPriceText, shortList, sectionTabs, addLabel, unitName } from './basketLogic.js';
+import { cartButton, savingText, unitPriceText, shortList, sectionTabs, addLabel, unitName, rhythmText, itemRhythmText, lastBoughtText } from './basketLogic.js';
 
 afterEach(() => setLanguage('en'));
 
@@ -103,7 +103,7 @@ describe('page logic in Czech', () => {
     assert.equal(unitPriceText({ unitPrice: 205.29, priceUnit: 'kg' }), '205,29 Kč za kg');
     assert.equal(shortList(['a', 'b', 'c', 'd', 'e']), 'a, b, c a dalších 2');
     assert.equal(addLabel(3), 'Přidat 3');
-    assert.deepEqual(sectionTabs({ usedUp: [], missing: [{}], items: [{}], discovery: [{}] }).map((t) => t.label), ['Došlo', 'Chybí', 'Obvyklé', 'Pamlsky']);
+    assert.deepEqual(sectionTabs({ usedUp: [], missing: [{}], items: [{}, { probable: true }], discovery: [{}] }).map((t) => t.label), ['Došlo', 'Chybí', 'Obvyklé', 'Možná', 'Pamlsky']);
   });
 
   test('units are translated, and an unknown unit is shown as sent', () => {
@@ -113,8 +113,42 @@ describe('page logic in Czech', () => {
     assert.equal(unitName('stone'), 'stone');
   });
 
+  test('rhythm and last purchase', () => {
+    setLanguage('cs');
+    assert.equal(rhythmText(2), 'každou 2. objednávku');
+    assert.equal(lastBoughtText('2026-11-20', new Date(2026, 11, 4)), 'naposledy před 2 týdny');
+  });
+
   test('English is unchanged', () => {
     assert.equal(savingText({ basis: 'unit', percent: 23, unit: 'piece' }), '23% cheaper per piece');
     assert.equal(unitName('wash'), 'wash');
+  });
+
+  test('how often, in shopping trips', () => {
+    assert.equal(rhythmText(1), 'every order');
+    assert.equal(rhythmText(1.5), 'every 2nd order');
+    assert.equal(rhythmText(3), 'every 3rd order');
+    assert.equal(rhythmText(5), 'every 5 orders');
+    assert.equal(rhythmText(null), '');
+  });
+
+  test('a label never claims more often than the share of trips supports', () => {
+    assert.equal(itemRhythmText({ every: 1, frequency: 13, totalOrders: 13 }), 'every order');
+    assert.equal(itemRhythmText({ every: 1, frequency: 11, totalOrders: 13 }), 'every order');
+    assert.equal(itemRhythmText({ every: 1, frequency: 6, totalOrders: 13 }), 'every 2nd order');
+    assert.equal(itemRhythmText({ every: 1, frequency: 9, totalOrders: 13 }), 'every 2nd order');
+    assert.equal(itemRhythmText({ every: 4, frequency: 3, totalOrders: 13 }), 'every 4 orders');
+    assert.equal(itemRhythmText({ frequency: 3, totalOrders: 13 }), '');
+  });
+
+  test('how long ago, in days, weeks or months', () => {
+    const now = new Date(2026, 11, 4, 0, 30); // just after midnight still counts as 4 December
+    const ago = (date) => lastBoughtText(date, now);
+    assert.equal(ago('2026-12-04'), 'last bought today');
+    assert.equal(ago('2026-12-03'), 'last bought yesterday');
+    assert.equal(ago('2026-11-23'), 'last bought 11 days ago');
+    assert.equal(ago('2026-11-20'), 'last bought 2 weeks ago');
+    assert.equal(ago('2026-09-04'), 'last bought 3 months ago');
+    assert.equal(ago(undefined), '');
   });
 });

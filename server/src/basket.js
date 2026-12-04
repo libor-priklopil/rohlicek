@@ -1,8 +1,8 @@
 import { callTool as defaultCallTool } from './mcpClient.js';
 import { computeUsedUp } from './usedUp.js';
 import { compareToUsual, parsePackSize } from './savings.js';
+import { fetchHistory, toTrips, predictDue, productRhythms, MIN_PURCHASES, PROBABLE_LIMIT } from './predict.js';
 
-export const MIN_FREQUENCY = 6;
 export const ALT_LIMIT = 2;
 export const PRICE_RATIO_MIN = 0.3;
 export const PRICE_RATIO_MAX = 3;
@@ -96,12 +96,6 @@ export function isSameKind(usualCategories, candidateCategories) {
 
 export function toImageUrl(imgPath) {
   return imgPath ? `${CDN_BASE}${imgPath}` : null;
-}
-
-export function filterFrequentItems(frequentItems, minFrequency) {
-  return [...frequentItems]
-    .filter((item) => item.frequency >= minFrequency)
-    .sort((a, b) => b.frequency - a.frequency);
 }
 
 // What unitPrice is measured in (kg, l, piece...), or null if the pack size is unreadable.
@@ -259,23 +253,20 @@ export function markOptionsInBasket(usedUp, items) {
   }));
 }
 
-export async function computeBasket({ minFrequency = MIN_FREQUENCY, callTool = defaultCallTool, requests = [] } = {}) {
-  const [typical, orders] = await Promise.all([
-    callTool('get_typical_order', {}),
-    callTool('fetch_orders', { limit: 15, order_type: 'delivered' }),
-  ]);
-
-  const totalOrders = orders?.orders?.length ?? 15;
-  const allFrequentItems = typical?.frequent_items ?? [];
-  const purchasedIds = new Set(allFrequentItems.map((item) => item.product_id));
-  const frequentItems = filterFrequentItems(allFrequentItems, minFrequency);
+export async function computeBasket({ callTool = defaultCallTool, requests = [], now = new Date() } = {}) {
+  const trips = toTrips(await fetchHistory(callTool, now));
+  const totalOrders = trips.length;
+  const rhythms = productRhythms(trips);
+  const purchasedIds = new Set(rhythms.map((product) => product.id));
   const discoveryPromise = fetchDiscoveryItems(purchasedIds, callTool);
-  const historyById = new Map(frequentItems.map((item) => [item.product_id, item.frequency]));
+  // What counts as "you buy this often" when ranking matches for a request.
+  const historyById = new Map(rhythms.filter((p) => p.count >= MIN_PURCHASES).map((p) => [p.id, p.count]));
   const usedUpPromise = computeUsedUp(requests, historyById, callTool);
+  const { ticked, probable } = predictDue(trips);
 
-  if (frequentItems.length === 0) {
+  if (ticked.length + probable.length === 0) {
     return {
-      generatedAt: new Date().toISOString(),
+      generatedAt: now.toISOString(),
       totalOrders,
       items: [],
       missingItems: [],
@@ -284,11 +275,14 @@ export async function computeBasket({ minFrequency = MIN_FREQUENCY, callTool = d
     };
   }
 
-  const productIds = frequentItems.map((item) => item.product_id);
+  const detailMap = await fetchDetailsMap([...ticked, ...probable].map((p) => p.id), callTool);
+  // Something only "probably" due isn't worth a substitute when it can't be had:
+  // skip it and offer the next one.
+  const offered = probable.filter((p) => detailMap[p.id] && isAvailable(detailMap[p.id])).slice(0, PROBABLE_LIMIT);
+  const wanted = [...ticked.map((p) => ({ ...p, probable: false })), ...offered.map((p) => ({ ...p, probable: true }))];
 
-  const [detailMap, candidateLists, discovery] = await Promise.all([
-    fetchDetailsMap(productIds, callTool),
-    searchCandidatesForNames(frequentItems.map((item) => item.name), callTool),
+  const [candidateLists, discovery] = await Promise.all([
+    searchCandidatesForNames(wanted.map((p) => p.name), callTool),
     discoveryPromise,
   ]);
 
@@ -302,33 +296,31 @@ export async function computeBasket({ minFrequency = MIN_FREQUENCY, callTool = d
   const items = [];
   const missingItems = [];
 
-  frequentItems.forEach((item, idx) => {
-    const detail = detailMap[item.product_id];
+  wanted.forEach((product, idx) => {
+    const detail = detailMap[product.id];
     const entries = candidateLists[idx] ?? [];
-    const candidateEntries = entries.filter((entry) => entry.productId !== item.product_id);
+    const candidateEntries = entries.filter((entry) => entry.productId !== product.id);
     const candidates = candidateEntries.map((entry) => ({ entry, detail: combinedDetailMap[entry.productId] }));
+    const ownEntry = entries.find((entry) => entry.productId === product.id);
 
     if (!detail || !isAvailable(detail)) {
-      const referencePrice = detail?.prices ? effectivePrice(detail.prices) : item.average_price;
-      const ownEntry = entries.find((entry) => entry.productId === item.product_id);
+      const referencePrice = detail?.prices ? effectivePrice(detail.prices) : product.averagePrice;
       missingItems.push({
-        id: item.product_id,
-        name: item.name,
+        id: product.id,
+        name: product.name,
         image: toImageUrl(ownEntry?.imgPath),
-        frequency: item.frequency,
+        frequency: product.count,
         totalOrders,
         reason: missingReason(detail),
         reasonDetail: detail?.stock?.availabilityReason ?? null,
-        suggestedQty: item.median_quantity || 1,
-        substitutes: rankSubstitutes(candidates, referencePrice, item.name, ALT_LIMIT, ownEntry?.categories),
+        suggestedQty: product.medianQty,
+        substitutes: rankSubstitutes(candidates, referencePrice, product.name, ALT_LIMIT, ownEntry?.categories),
       });
       return;
     }
 
-    const ownEntry = entries.find((entry) => entry.productId === item.product_id);
-
     items.push({
-      id: item.product_id,
+      id: product.id,
       name: detail.name,
       amount: detail.textualAmount,
       image: toImageUrl(ownEntry?.imgPath),
@@ -337,17 +329,20 @@ export async function computeBasket({ minFrequency = MIN_FREQUENCY, callTool = d
       unitPrice: detail.prices?.unitPrice ?? null,
       priceUnit: priceUnitOf(detail.textualAmount),
       currency: detail.prices?.currency ?? 'CZK',
-      frequency: item.frequency,
+      frequency: product.count,
       totalOrders,
-      suggestedQty: item.median_quantity || 1,
+      every: product.every,
+      lastBought: product.lastBought,
+      probable: product.probable,
+      suggestedQty: product.medianQty,
       description: detail.description ?? '',
       origin: (detail.countriesOfOrigin ?? []).join(', '),
       availability: detail.stock?.availabilityStatus ?? 'AVAILABLE',
       availabilityReason: detail.stock?.availabilityReason ?? null,
-      alternatives: rankDiscountAlternatives(candidates, { ...detail, categories: ownEntry?.categories }, item.name, ALT_LIMIT),
+      alternatives: rankDiscountAlternatives(candidates, { ...detail, categories: ownEntry?.categories }, product.name, ALT_LIMIT),
     });
   });
 
   const usedUp = markOptionsInBasket(await usedUpPromise, items);
-  return { generatedAt: new Date().toISOString(), totalOrders, items, missingItems, discovery, usedUp };
+  return { generatedAt: now.toISOString(), totalOrders, items, missingItems, discovery, usedUp };
 }

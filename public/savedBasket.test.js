@@ -66,7 +66,7 @@ describe('saved basket', () => {
     storage.setItem(SAVED_KEY, '{not json');
     assert.equal(loadBasket(storage, NOW), null);
     const old = saved();
-    old.setItem(SAVED_KEY, old.getItem(SAVED_KEY).replace('"version":1', '"version":0'));
+    old.setItem(SAVED_KEY, old.getItem(SAVED_KEY).replace(/"version":\d+/, '"version":0'));
     assert.equal(loadBasket(old, NOW), null);
   });
 

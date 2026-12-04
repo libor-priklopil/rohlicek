@@ -9,7 +9,6 @@ import {
   tokenize,
   hasMeaningfulOverlap,
   isSameKind,
-  filterFrequentItems,
   rankDiscountAlternatives,
   rankSubstitutes,
   buildAlternative,
@@ -93,30 +92,6 @@ describe('missingReason', () => {
 
   test('unavailable for a genuine stockout', () => {
     assert.equal(missingReason({ stock: { availabilityStatus: 'UNAVAILABLE' } }), 'unavailable');
-  });
-});
-
-describe('filterFrequentItems', () => {
-  const items = [
-    { product_id: 1, frequency: 10 },
-    { product_id: 2, frequency: 3 },
-    { product_id: 3, frequency: 6 },
-  ];
-
-  test('drops items below the frequency threshold', () => {
-    const result = filterFrequentItems(items, 6);
-    assert.deepEqual(result.map((i) => i.product_id), [1, 3]);
-  });
-
-  test('sorts the remaining items by frequency, descending', () => {
-    const result = filterFrequentItems(items, 0);
-    assert.deepEqual(result.map((i) => i.product_id), [1, 3, 2]);
-  });
-
-  test('does not mutate the input array', () => {
-    const copy = [...items];
-    filterFrequentItems(items, 0);
-    assert.deepEqual(items, copy);
   });
 });
 
@@ -418,10 +393,25 @@ describe('buildDiscoveryItem', () => {
 });
 
 describe('computeBasket (integration, mocked MCP)', () => {
-  function makeMockCallTool({ frequentItems, orders, details, searchResults, discountedItems = {} }) {
+  // `frequentItems` describes how often something was bought: it becomes that many
+  // weekly orders (out of 12), the latest ones, as fetch_orders would return them.
+  const NOW = new Date('2026-12-04T12:00:00Z');
+  function ordersFor(frequentItems) {
+    return Array.from({ length: 12 }, (_, week) => ({
+      id: week + 1,
+      orderTime: new Date(NOW.getTime() - week * 7 * 864e5 - 864e5).toISOString(),
+      items: frequentItems
+        .filter((f) => week < f.frequency)
+        .map((f) => ({ id: f.product_id, name: f.name, quantity: f.median_quantity, totalPrice: f.average_price * f.median_quantity })),
+    }));
+  }
+
+  function makeMockCallTool({ frequentItems, details, searchResults, discountedItems = {} }) {
+    const orders = ordersFor(frequentItems);
     return async (name, args) => {
-      if (name === 'get_typical_order') return { total_price: 0, frequent_items: frequentItems };
-      if (name === 'fetch_orders') return { success: true, orders, message: '' };
+      if (name === 'fetch_orders') {
+        return { success: true, orders: orders.filter((o) => o.orderTime.slice(0, 10) <= args.date_to), message: '' };
+      }
       if (name === 'get_product_details') {
         const out = {};
         for (const id of args.product_ids) if (details[id]) out[id] = details[id];
@@ -445,7 +435,6 @@ describe('computeBasket (integration, mocked MCP)', () => {
       { product_id: 1, name: 'Milk', frequency: 10, median_quantity: 2, average_price: 30 },
       { product_id: 2, name: 'Ghost item', frequency: 8, median_quantity: 1, average_price: 50 },
     ];
-    const orders = new Array(12).fill({});
     const details = {
       1: {
         name: 'Milk',
@@ -475,9 +464,9 @@ describe('computeBasket (integration, mocked MCP)', () => {
       ],
       'Ghost item': [{ productId: 201, imgPath: '/images/201.jpg' }],
     };
-    const callTool = makeMockCallTool({ frequentItems, orders, details, searchResults });
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
 
     assert.equal(result.totalOrders, 12);
     assert.equal(result.items.length, 1);
@@ -509,9 +498,9 @@ describe('computeBasket (integration, mocked MCP)', () => {
       },
     };
     const searchResults = { Tomatoes: [{ productId: 6, imgPath: '/images/6.jpg' }] };
-    const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults });
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
 
     assert.equal(result.items.length, 0);
     assert.equal(result.missingItems.length, 1);
@@ -535,9 +524,9 @@ describe('computeBasket (integration, mocked MCP)', () => {
       },
     };
     const searchResults = { 'Sourdough loaf': [{ productId: 8, imgPath: '/images/8.jpg' }] };
-    const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults });
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
 
     assert.equal(result.items.length, 0);
     assert.equal(result.missingItems.length, 1);
@@ -561,21 +550,20 @@ describe('computeBasket (integration, mocked MCP)', () => {
       },
     };
     const searchResults = { Milk: [{ productId: 101, imgPath: '/images/101.jpg' }] };
-    const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults });
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
 
     assert.equal(result.items[0].alternatives.length, 0);
   });
 
-  test('returns an empty basket when nothing meets the frequency threshold', async () => {
+  test('returns an empty basket when nothing was bought often enough', async () => {
     const callTool = makeMockCallTool({
       frequentItems: [{ product_id: 1, name: 'Rare', frequency: 1, median_quantity: 1, average_price: 10 }],
-      orders: [],
       details: {},
       searchResults: {},
     });
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
     assert.deepEqual(result.items, []);
     assert.deepEqual(result.missingItems, []);
     assert.deepEqual(result.discovery, []);
@@ -600,14 +588,32 @@ describe('computeBasket (integration, mocked MCP)', () => {
         { productId: 51, name: 'Fancy yogurt', prices: { originalPrice: 30, salePrice: 27, unitPrice: 27, currency: 'CZK' }, stock: { availabilityStatus: 'AVAILABLE' }, image: { path: 'https://cdn.rohlik.cz/images/51.jpg' } }, // only 10% off, below threshold
       ],
     };
-    const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults: {}, discountedItems });
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults: {}, discountedItems });
 
-    const result = await computeBasket({ minFrequency: 6, callTool });
+    const result = await computeBasket({ callTool, now: NOW });
 
     assert.equal(result.discovery.length, 1);
     assert.equal(result.discovery[0].id, 50);
     assert.equal(result.discovery[0].category, 'bakery');
     assert.equal(result.discovery[0].discountPercent, 30);
+  });
+
+  test('pre-ticks regulars and only offers the less regular ones, skipping what cannot be had', async () => {
+    const buy = (id, frequency) => ({ product_id: id, name: `Item ${id}`, frequency, median_quantity: 1, average_price: 10 });
+    const have = (id, status = 'AVAILABLE') => ({ name: `Item ${id}`, textualAmount: '1 ks', prices: { originalPrice: 10 }, stock: { availabilityStatus: status } });
+    // 1 is in all 12 orders; 2, 3 and 4 only in the latest 4, 3 and 3.
+    const frequentItems = [buy(1, 12), buy(2, 4), buy(3, 3), buy(4, 3)];
+    const details = { 1: have(1), 2: have(2), 3: have(3, 'UNAVAILABLE'), 4: have(4) };
+    const callTool = makeMockCallTool({ frequentItems, details, searchResults: {} });
+
+    const result = await computeBasket({ callTool, now: NOW });
+
+    assert.deepEqual(result.items.map((i) => [i.id, i.probable]), [[1, false], [2, true], [4, true]]);
+    assert.deepEqual(result.missingItems, []); // item 3 was only "probably" due
+    assert.equal(result.items[0].every, 1);
+    assert.equal(result.items[0].lastBought, '2026-12-03');
+    assert.equal(result.items[0].frequency, 12);
+    assert.equal(result.totalOrders, 12);
   });
 
   describe('used up requests', () => {
@@ -619,15 +625,15 @@ describe('computeBasket (integration, mocked MCP)', () => {
     });
 
     test('returns an empty usedUp list when nobody asked for anything', async () => {
-      const callTool = makeMockCallTool({ frequentItems: [], orders: [], details: {}, searchResults: {} });
-      const result = await computeBasket({ minFrequency: 6, callTool });
+      const callTool = makeMockCallTool({ frequentItems: [], details: {}, searchResults: {} });
+      const result = await computeBasket({ callTool, now: NOW });
       assert.deepEqual(result.usedUp, []);
     });
 
-    test('matches a request to purchase history (6+ times) and tops up with new search results', async () => {
+    test('matches a request to purchase history (3+ times) and tops up with new search results', async () => {
       const frequentItems = [
         { product_id: 1, name: 'Miil mléko', frequency: 10, median_quantity: 1, average_price: 30 },
-        // bought, but not often enough to count as history for ranking
+        // bought, but fewer than three times, so it doesn't count as history for ranking
         { product_id: 2, name: 'Rare milk', frequency: 2, median_quantity: 1, average_price: 30 },
       ];
       const details = { 1: available('Miil mléko'), 2: available('Rare milk'), 3: available('Tatra mléko') };
@@ -635,9 +641,9 @@ describe('computeBasket (integration, mocked MCP)', () => {
         milk: [{ productId: 3 }, { productId: 2 }, { productId: 1 }],
         'Miil mléko': [{ productId: 1 }],
       };
-      const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults });
+      const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-      const result = await computeBasket({ minFrequency: 6, callTool, requests: [{ id: 'milk', text: 'milk' }] });
+      const result = await computeBasket({ callTool, now: NOW, requests: [{ id: 'milk', text: 'milk' }] });
 
       assert.equal(result.usedUp.length, 1);
       const { options } = result.usedUp[0];
@@ -654,9 +660,9 @@ describe('computeBasket (integration, mocked MCP)', () => {
         milk: [{ productId: 1 }, { productId: 3 }],
         'Miil mléko': [{ productId: 1 }],
       };
-      const callTool = makeMockCallTool({ frequentItems, orders: [], details, searchResults });
+      const callTool = makeMockCallTool({ frequentItems, details, searchResults });
 
-      const result = await computeBasket({ minFrequency: 6, callTool, requests: [{ id: 'milk', text: 'milk' }] });
+      const result = await computeBasket({ callTool, now: NOW, requests: [{ id: 'milk', text: 'milk' }] });
 
       const byId = Object.fromEntries(result.usedUp[0].options.map((o) => [o.id, o]));
       assert.equal(byId[1].inBasket, true);
@@ -667,12 +673,11 @@ describe('computeBasket (integration, mocked MCP)', () => {
       const details = { 3: available('Tatra mléko') };
       const callTool = makeMockCallTool({
         frequentItems: [],
-        orders: [],
-        details,
+          details,
         searchResults: { milk: [{ productId: 3 }] },
       });
 
-      const result = await computeBasket({ minFrequency: 6, callTool, requests: [{ id: 'milk', text: 'milk' }] });
+      const result = await computeBasket({ callTool, now: NOW, requests: [{ id: 'milk', text: 'milk' }] });
 
       assert.deepEqual(result.items, []);
       assert.deepEqual(result.usedUp[0].options.map((o) => [o.id, o.source, o.inBasket]), [[3, 'new', false]]);
@@ -684,12 +689,11 @@ describe('computeBasket (integration, mocked MCP)', () => {
       };
       const callTool = makeMockCallTool({
         frequentItems: [],
-        orders: [],
-        details,
+          details,
         searchResults: { milk: [{ productId: 3 }] },
       });
 
-      const result = await computeBasket({ minFrequency: 6, callTool, requests: [{ id: 'milk', text: 'milk' }] });
+      const result = await computeBasket({ callTool, now: NOW, requests: [{ id: 'milk', text: 'milk' }] });
 
       assert.deepEqual(result.usedUp, [{ id: 'milk', text: 'milk', options: [] }]);
     });

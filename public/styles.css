@@ -377,6 +377,8 @@ button { font-family: inherit; }
 .option { border: 1px solid var(--border-strong); }
 .option-img { width: 40px; height: 40px; flex: none; object-fit: contain; }
 
+.section-hint { margin: -4px 0 10px; font-size: 13px; color: var(--text-secondary); }
+
 /* Rows with nothing to select: no picture to line up with. */
 .item-plain { font-size: 14px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
 .item-plain ~ .link-btn { margin-left: 0; }
@@ -408,16 +410,16 @@ button { font-family: inherit; }
   :where(#usedUpList, #missingSection) .item-plain ~ .link-btn,
   :where(#usedUpList, #missingSection) .item.removed .link-btn { margin-left: 0; }
 
-  :where(#readySection, #discoverySection, .loading-list) .item-main {
+  :where(#readySection, #probableSection, #discoverySection, .loading-list) .item-main {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
   }
-  :where(#readySection, #discoverySection, .loading-list) .item-thumb { width: 100%; height: auto; aspect-ratio: 1; }
-  :where(#readySection, #discoverySection, .loading-list) .item-info { min-height: 76px; }
-  :where(#readySection, #discoverySection, .loading-list) .item-control { align-self: flex-start; }
-  :where(#readySection, #discoverySection) :is(.item-note, .swap-strip, .link-btn, .item-options) { margin-left: 0; }
-  :where(#readySection, #discoverySection) .swap-strip { width: 100%; }
+  :where(#readySection, #probableSection, #discoverySection, .loading-list) .item-thumb { width: 100%; height: auto; aspect-ratio: 1; }
+  :where(#readySection, #probableSection, #discoverySection, .loading-list) .item-info { min-height: 76px; }
+  :where(#readySection, #probableSection, #discoverySection, .loading-list) .item-control { align-self: flex-start; }
+  :where(#readySection, #probableSection, #discoverySection) :is(.item-note, .swap-strip, .link-btn, .item-options) { margin-left: 0; }
+  :where(#readySection, #probableSection, #discoverySection) .swap-strip { width: 100%; }
 }
 
 /* ---------- Placeholders while the basket is fetched ---------- */
@@ -661,13 +663,22 @@ body:has(.modal-wrap[open]) { overflow: hidden; }
   .status,
   .request-form,
   .pending-requests { padding: 0 12px; }
+  .section-hint { padding: 0 12px; }
   .section-title { padding: 0 12px; margin-bottom: 8px; }
   .section-tabs { gap: 2px; margin: 0 0 0.75rem; padding: 4px 6px; background: var(--surface); }
-  .section-tab { flex: 1; min-width: 0; padding: 0 4px; font-size: 13px; }
+  .section-tab { flex: 1 0 auto; min-width: 0; padding: 0 4px; font-size: 13px; }
+  .section-tabs { overflow-x: auto; scrollbar-width: none; }
   .list-section { margin-bottom: 1.25rem; }
   .item-list > .empty-state { padding-left: 12px; padding-right: 12px; }
   .summary-bar { padding: 10px 12px 14px; }
   .summary-actions { width: 100%; flex-wrap: nowrap; }
   .summary-actions button.btn { flex: 1; }
   .summary-actions a.btn { flex: none; }
+}
+
+/* The narrowest phones: five Czech tab labels only just fit. */
+@media (max-width: 359px) {
+  .section-tabs { gap: 0; padding-left: 2px; padding-right: 2px; }
+  .section-tab { padding: 0 2px; gap: 2px; font-size: 12px; letter-spacing: -0.01em; }
+  .section-tab span { font-size: 11px; }
 }

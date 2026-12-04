@@ -14,13 +14,13 @@ Weekly grocery shopping is mostly repeat work: finding the same thirty things am
 ## Why
 
 - **It saves time.** You review one ready-made list instead of searching and scrolling for every item. A weekly shop used to take the author's two-person household about an hour, nearly all of it re-finding the same products. With rohlicek it takes about **20 minutes**. That's one household's real before-and-after; yours will depend on how repetitive your shop is.
-- **It's personal.** The list comes from *your* last 15 orders: your brands, your usual quantities and the things you run out of. Nothing generic.
+- **It's personal.** The list comes from *your* orders of the last 3 months: your brands, your usual quantities, how often you buy each thing and when you last did. Nothing generic.
 - **You can just say it.** Notice you're out of oat milk? Tell your phone or your kitchen speaker. It's waiting for you, already matched to real products, when you sit down to shop.
 
 <p align="center">
   <img src="docs/screenshots/phone-list.png" width="19%" alt="The proposed list on a phone: tabs, a request you made by voice, a substitute for a missing item" />
   <img src="docs/screenshots/phone-basket.png" width="19%" alt="Ready-to-reorder items with a cheaper swap, and the button showing 11 items in the basket" />
-  <img src="docs/screenshots/phone-popup.png" width="19%" alt="A product popup" />
+  <img src="docs/screenshots/phone-due.png" width="19%" alt="Probably due: products offered but not ticked, with how often and when you last bought them" />
   <img src="docs/screenshots/phone-cs.png" width="19%" alt="The same list in Czech" />
   <img src="docs/screenshots/desktop.png" width="19%" alt="The same list on a wide screen, as picture cards" />
 </p>
@@ -29,11 +29,11 @@ Weekly grocery shopping is mostly repeat work: finding the same thirty things am
 
 ## Who it's for
 
-rohlicek rests on one assumption: **most households buy broadly the same things week after week**, swap in something else when a favourite is out of stock, and now and then like to treat themselves. The four sections of the list map onto exactly that: your usual shop, substitutes for what's missing, things you've just run out of, and a few treats.
+rohlicek rests on one assumption: **most households buy broadly the same things week after week**, swap in something else when a favourite is out of stock, and now and then like to treat themselves. The sections of the list map onto exactly that: your usual shop and what's probably due, substitutes for what's missing, things you've just run out of, and a few treats.
 
 **A good fit** if your shop is fairly steady, you reorder the same staples, and you'd rather say "we're out of oat milk" than search for it.
 
-**Not a good fit** if you **frequently change what you buy**: a new recipe plan every week, a different brand each time, rarely the same basket twice. The usual list only contains products you bought in at least 6 of your last 15 orders, so with a constantly changing basket it will be short and mostly stale. The same goes for a new Rohlik account with little order history: there isn't enough to learn from yet.
+**Not a good fit** if you **frequently change what you buy**: a new recipe plan every week, a different brand each time, rarely the same basket twice. A product is only suggested once you've bought it at least 3 times in 3 months, so with a constantly changing basket the list will be short. The same goes for a new Rohlik account with little order history: there isn't enough to learn from yet.
 
 **Other audiences?** Ideas for who else this could work for, and what it would need to do for them, are very welcome: [open an issue](https://github.com/libor-priklopil/rohlicek/issues).
 
@@ -59,31 +59,51 @@ It uses your Google shopping list (Google Keep) and a throwaway Google account; 
 
 ## How your list is personalised
 
-Everything starts from the same place: **your last 15 delivered Rohlik orders**, how often you bought each product in them, and today's stock and prices. The four sections each use that differently.
+Everything starts from the same place: **your delivered Rohlik orders from the last 3 months**, plus today's stock and prices. Orders on the same day count as one shopping trip.
+
+### Which products are due
+
+For every product you bought **at least 3 times** in those 3 months, rohlicek works out:
+
+- **your usual gap**, counted in shopping trips (the median: every order, every 2nd order, every 3rd and so on);
+- **when you last bought it**;
+- whether it is **due on this trip or the next one**. One trip early is the leeway.
+
+Something you haven't bought for more than twice its usual gap is dropped: you have probably stopped buying it.
+
+Each row says why it is there, for example *every 2nd order · last bought 2 weeks ago*. The label never claims more often than you really bought the thing.
 
 ### Ready to reorder (the usual shop)
 *Selected by default.*
 
-- **What's in it:** every product you bought in **at least 6 of your last 15 orders**. One-offs never appear.
-- **How much:** your **typical quantity** for each (the median of what you usually buy), so milk shows 4 if you usually take 4.
+- **What's in it:** due products you bought in **at least half** of your trips.
+- **How much:** your **typical quantity** for each (the median per trip), so milk shows 4 if you usually take 4.
 - **Cheaper swaps:** if a *genuinely similar* product is on sale and really cheaper, it's offered under the item as a one-tap **Swap**. "Similar" is strict: the same kind of product (same Rohlik category, and sharing a real word in the name), so a baby-food purée is never swapped for a ready meal. The saving is worked out at today's prices: crowns saved per pack when the pack size is the same, otherwise percent cheaper per kg, litre, piece, metre or wash. If a fair comparison isn't possible, nothing is offered. At most two swaps per item.
+
+### Probably due
+*Not selected: you add what you need.*
+
+- **What's in it:** products that are due but that you buy less regularly (in fewer than half of your trips).
+- **At most 10**, those you bought most often first, then the closest to their due time. Anything not available today is skipped.
+
+**How good is this?** The rule was replayed on one household's past orders (46 weekly shops of about 55 products). On average about two thirds of the pre-ticked products were really bought (21 of 31), and a bit under half of the offered ones (4.5 of 10). That is one household; yours will differ.
 
 ### Missing today
 *Not selected by default.*
 
-- **What's in it:** items from your usual shop that Rohlik **can't deliver today** (out of stock, or only on pre-order).
+- **What's in it:** items from **Ready to reorder** that Rohlik **can't deliver today** (out of stock, or only on pre-order).
 - **What you get:** up to **two in-stock substitutes** of the same kind, closest in price, so you can pick one with a tap instead of hunting. If there is none, it says so.
 
 ### Used up (voice and typing)
 *Selected by default: you asked for these.*
 
 - **What's in it:** the things you said or typed, each matched to **up to three in-stock products**.
-- **How they're ranked:** Rohlik's own search relevance, nudged by *you*: products you buy often move up (*you buy this often*), things you've marked as favourites on Rohlik get a smaller boost, and unfamiliar products are labelled *new to you*. Look-alike traps are pushed down (searching "milk" shouldn't return four products from a brand called Milko).
+- **How they're ranked:** Rohlik's own search relevance, nudged by *you*: products you bought at least 3 times in 3 months move up (*you buy this often*), things you've marked as favourites on Rohlik get a smaller boost, and unfamiliar products are labelled *new to you*. Look-alike traps are pushed down (searching "milk" shouldn't return four products from a brand called Milko).
 
 ### Treat yourself
 *Not selected by default.*
 
-- **What's in it:** discounted products you **haven't bought before**, from four categories: bakery, dairy, sweets and wine. Only items **at least 15% off** and in stock today, up to four per category, deepest discount first.
+- **What's in it:** discounted products you **haven't bought in the last 3 months**, from four categories: bakery, dairy, sweets and wine. Only items **at least 15% off** and in stock today, up to four per category, deepest discount first.
 - **Why:** it's a nudge towards something new and worth trying, without browsing Rohlik's whole discount feed.
 
 Then you press **Add to Rohlik basket**, tap **Take me to Rohlik**, pick a delivery slot and pay on rohlik.cz.
@@ -260,6 +280,7 @@ These cover the logic, using stand-ins for Rohlik and Keep. They don't check sty
 | `server/src/index.js` | Web server and routes |
 | `server/src/basket.js` | Builds the proposed list |
 | `server/src/usedUp.js` | Matches requests to products |
+| `server/src/predict.js` | Decides which products are due |
 | `server/src/savings.js` | Compares prices for swaps |
 | `server/src/cart.js` | Syncs the selection with the Rohlik basket |
 | `server/src/mcpClient.js` | The connection to Rohlik |
@@ -280,7 +301,9 @@ These cover the logic, using stand-ins for Rohlik and Keep. They don't check sty
 - It's built for one household: it uses one Rohlik login, and anyone on your home network can open it (see Safety and privacy).
 - Czech Rohlik.cz only.
 - Removing a request (the × on its chip, or "Remove this request") doesn't delete it from the Keep list. "Undo" appears in its place until the next new list; for a chip with no card yet, until the page is reloaded.
-- A product picked in both "Used up" and "Ready to reorder" is added with both quantities. The item warns about this.
+- A product picked both in "Used up" and further down the list is added with both quantities. The item warns about this.
+- Only delivered orders are read. If you have ordered but not yet received it, those things can show up as due again.
+- Each product is counted on its own: switching brand or pack size starts its history again.
 - Items sold as `1 ks` (one piece) are compared per piece even when their weights differ.
 - Swaps come from only the first few search results for your usual item's name, so good ones can be missed. If that search doesn't return the item itself, no swaps are offered for it. A different flavour from the same brand can still pass as a swap.
 - Search often leaves out an unavailable item, so substitutes for it are matched on name and price alone and can be poor.

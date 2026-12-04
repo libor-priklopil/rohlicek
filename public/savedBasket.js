@@ -2,7 +2,7 @@
 // return doesn't mean waiting again or redoing your choices.
 export const SAVED_KEY = 'rohlik-basket';
 // Bump when the saved shape changes, so an older copy is ignored, not misread.
-export const SAVED_VERSION = 1;
+export const SAVED_VERSION = 2;
 // Measured from your last change. After that, prices and stock are worth fetching again.
 export const KEEP_FOR_MS = 30 * 60 * 1000;
 

@@ -19,6 +19,8 @@ import {
   activeSection,
   savingText,
   unitPriceText,
+  itemRhythmText,
+  lastBoughtText,
   variantFor,
   activeSubstitute,
   priceOf,
@@ -64,6 +66,7 @@ const welcomeTitle = document.getElementById('welcomeTitle');
 const loadingRows = document.getElementById('loadingRows');
 const missingSection = document.getElementById('missingSection');
 const discoverySection = document.getElementById('discoverySection');
+const probableSection = document.getElementById('probableSection');
 const tabsEl = document.getElementById('sectionTabs');
 const usedUpTitle = document.getElementById('usedUpTitle');
 const usedUpCount = document.getElementById('usedUpCount');
@@ -186,7 +189,7 @@ function showLoading() {
   setGenerateLabel('button.loading');
   welcomeState.hidden = generatedAt > 0;
   loadingRows.hidden = false;
-  for (const el of [readySection, missingSection, discoverySection, tabsEl, usedUpTitle, usedUpList, summaryBar]) el.hidden = true;
+  for (const el of [readySection, probableSection, missingSection, discoverySection, tabsEl, usedUpTitle, usedUpList, summaryBar]) el.hidden = true;
 }
 
 function showBasket() {
@@ -196,6 +199,7 @@ function showBasket() {
   usedUpList.hidden = false;
   if (items.length === 0 && missing.length === 0 && discovery.length === 0 && usedUp.length === 0) {
     grid.innerHTML = `<p class="empty-state">${te('status.empty')}</p>`;
+    readyCount.textContent = 0;
   } else {
     render();
     summaryBar.hidden = false;
@@ -225,7 +229,8 @@ async function generateBasket() {
     showCartNote('');
 
     items.forEach((it) => {
-      state.set(basketKey(it.id), { qty: it.suggestedQty, accepted: true, activeId: it.id });
+      // Regulars start ticked; "probably due" ones are only offered.
+      state.set(basketKey(it.id), { qty: it.suggestedQty, accepted: !it.probable, activeId: it.id });
     });
     missing.forEach((m) => {
       if ((m.substitutes ?? []).length > 0) {
@@ -290,8 +295,11 @@ function render() {
   usedUpTitle.hidden = false;
   usedUpCount.textContent = activeRequests(usedUp).length;
   usedUpList.innerHTML = usedUp.map(usedUpHtml).join('');
-  readyCount.textContent = items.length;
-  grid.innerHTML = items.map(readyHtml).join('');
+  const regulars = items.filter((item) => !item.probable);
+  readySection.hidden = regulars.length === 0;
+  readyCount.textContent = regulars.length;
+  grid.innerHTML = regulars.map(readyHtml).join('');
+  renderSection(probableSection, t('section.probable'), items.filter((item) => item.probable).map(readyHtml), t('section.probableHint'));
   renderSection(missingSection, t('section.missing'), missing.map(missingHtml));
   renderSection(discoverySection, t('section.treats'), discovery.map(discoveryHtml));
   renderPendingRequests();
@@ -299,11 +307,11 @@ function render() {
   renderTabs();
 }
 
-function renderSection(section, title, rows) {
+function renderSection(section, title, rows, hint = '') {
   section.hidden = rows.length === 0;
   section.innerHTML = rows.length === 0
     ? ''
-    : `<h2 class="section-title">${escapeHtml(title)} <span class="section-count">${rows.length}</span></h2><div class="item-list">${rows.join('')}</div>`;
+    : `<h2 class="section-title">${escapeHtml(title)} <span class="section-count">${rows.length}</span></h2>${hint ? `<p class="section-hint">${escapeHtml(hint)}</p>` : ''}<div class="item-list">${rows.join('')}</div>`;
 }
 
 function renderTabs() {
@@ -391,9 +399,9 @@ function readyHtml(item) {
   return itemHtml({
     key: basketKey(item.id),
     product: variant,
-    meta: joinMeta(variant.amount, t('item.bought', { n: item.frequency, total: item.totalOrders })),
+    meta: joinMeta(variant.amount, itemRhythmText(item), lastBoughtText(item.lastBought)),
     usualQty: item.suggestedQty,
-    markSkipped: true,
+    markSkipped: !item.probable, // never ticked is not the same as skipped
     swaps: (item.alternatives ?? []).map((alt) => swapHtml(item, alt, slot.activeId === alt.id)),
   });
 }
