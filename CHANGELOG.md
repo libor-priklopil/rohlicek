@@ -1,48 +1,49 @@
-# Changelog
+# What's new in rohlicek
 
-What changed in each version of rohlicek, newest first.
+The newest version is at the top. A new second number (1.1, 1.2) means improvements and fixes. A new first number (2.0) means a big change.
 
-**Version numbers** are `major.minor`. The second number goes up for new features and fixes. The first goes up only for a big change, such as one that needs you to set something up again.
+## 1.1 (4 December 2026)
 
-**To update**, run this in your `rohlicek` folder, then stop the app (Ctrl+C) and start it again:
+**Better recommendations for the things you order regularly**
+
+The app now looks at how often you buy each item and when you last bought it, and recommends it when it's likely time to buy it again. It learns from your orders of the last 3 months.
+
+### New
+- **Probably due:** up to 10 more items you might need, found under the "Maybe" tab. They aren't selected, so you only add what you want.
+- **See why an item is there**, for example *every 2nd order · last bought 2 weeks ago*.
+
+### Improved
+- **Ready to reorder** now shows items that are due and that you buy in at least half of your shopping trips. They are already selected for you.
+- **Treat yourself** only suggests things you haven't bought in the last 3 months.
+- **Used up:** things you've bought several times recently are more likely to be offered first.
+
+### Fixed
+- Some people saw only a few items in **Ready to reorder**, even though they order often.
+- The numbers showing how often you had bought an item were wrong.
+- On small phones, some tab names were cut off in Czech.
+
+### Good to know
+- Your list takes a few seconds longer to appear.
+- If you've placed an order that hasn't arrived yet, its items may be recommended again.
+- Your list may look different the first time you open it after updating.
+
+## 1.0 (2 December 2026)
+
+**The first version**
+
+- **A shopping list made from your past orders**, with your usual items, replacements for anything out of stock and a few discounted treats.
+- **Add things by voice** using Google Assistant (optional), or type them in.
+- **Cheaper alternatives** to your usual items when there is a fair one on sale.
+- **One button fills your Rohlik basket.** You check out on Rohlik as usual; the app never places an order.
+- **Czech and English.**
+- Runs on your own computer and can be used from your phone at home.
+
+## How to update
+
+Open a terminal in your `rohlicek` folder and run these three commands, one after another. Then stop the app (press Ctrl+C where it is running) and start it again.
 
 ```bash
 git pull
 cd server
 npm install
 ```
-
-## 1.1 (4 December 2026)
-
-Suggestions are now based on **what is due**, not just on what you buy most.
-
-### Added
-- **Probably due**: a new section (tab "Maybe") with up to 10 products that are due but that you buy less regularly. They are not ticked; add what you need.
-- Each product says why it is there, for example *every 2nd order · last bought 2 weeks ago*.
-
-### Changed
-- The list is built from **all your delivered orders of the last 3 months**. Orders on the same day count as one shopping trip.
-- A product is suggested if you bought it at least 3 times and it is due on this shop or the next. It is dropped if you haven't bought it for more than twice its usual gap.
-- **Ready to reorder** (ticked) now holds due products you bought in at least half of your shopping trips.
-- **Treat yourself** skips anything you bought in the last 3 months, and products you bought at least 3 times in that time rank higher for your "Used up" requests.
-- A list saved in your browser by 1.0 is fetched again.
-
-### Fixed
-- Some people saw only a couple of products in **Ready to reorder** despite shopping often. Rohlik's "typical order" covers only your last 10 orders, so the bar was much higher than intended.
-- The app no longer says "of 15 orders" about numbers that were counted over 10.
-- Tab labels were cut off on very narrow phones in Czech.
-
-### Worth knowing
-- Building the list takes a few seconds longer, because there is more to check.
-- Orders you have placed but not yet received are not counted, so their products can be suggested again.
-
-## 1.0 (2 December 2026)
-
-The first public version.
-
-- A shopping list built from your Rohlik order history: **Ready to reorder**, **Missing today** with substitutes, **Used up** and **Treat yourself**.
-- Cheaper like-for-like swaps for your usual products.
-- **Shop by voice** with Google Assistant and Google Keep (optional); items are removed from the Keep list once they are in your basket.
-- Puts your selection in your Rohlik basket without doubling quantities, and checks the basket when you come back. It never places an order.
-- Czech and English.
-- Runs on your own computer, reachable only from your home network.
