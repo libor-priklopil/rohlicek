@@ -184,7 +184,7 @@ The terminal prints the addresses it is listening on. Open <http://127.0.0.1:417
 
 **5. Sign in to Rohlik (first time only).** When the page first asks for a list, a browser window opens so you can authorise the app with your Rohlik account. After that, it's remembered. If nothing seems to happen, wait up to a minute: the first connection is slow.
 
-To stop the app, press Ctrl+C in the terminal. It does not start by itself; run `npm start` again when you want it. To update, run `git pull` and `npm install` again.
+To stop the app, press Ctrl+C in the terminal. It does not start by itself; run `npm start` again when you want it. To update, run `git pull` and `npm install` again; [CHANGELOG.md](CHANGELOG.md) says what changed in each version.
 
 ### Settings (`server/.env`)
 
@@ -289,6 +289,7 @@ These cover the logic, using stand-ins for Rohlik and Keep. They don't check sty
 | `docs/screenshots/` | The pictures in this README |
 | `SECURITY.md`, `LICENSE` | How to report a vulnerability; the MIT license |
 | `.github/` | Automatic tests and dependency updates |
+| `CHANGELOG.md` | What changed in each version |
 | `PRD.md` | The original v1 plan (August 2026). This README describes what the app does now. |
 
 ## What is never committed
