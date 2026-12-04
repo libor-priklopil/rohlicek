@@ -77,6 +77,36 @@ export function unitName(unit) {
   return name === key ? unit : name;
 }
 
+// "every 2nd order": the usual gap between purchases, in shopping trips.
+export function rhythmText(every) {
+  if (!every) return '';
+  if (every <= 1.25) return t('rhythm.every');
+  const n = Math.max(2, Math.round(every));
+  if (n === 2) return t('rhythm.second');
+  if (n === 3) return t('rhythm.third');
+  return t('rhythm.nth', { n });
+}
+
+// The usual gap alone can overstate things: six orders in a row out of thirteen
+// has a typical gap of 1, yet "every order" would be untrue. So the label never
+// claims more often than the share of trips supports.
+export function itemRhythmText({ every, frequency, totalOrders }) {
+  if (!every) return '';
+  return rhythmText(frequency ? Math.max(every, totalOrders / frequency) : every);
+}
+
+// "last bought 2 weeks ago", from a date such as "2026-11-23".
+export function lastBoughtText(date, now = new Date()) {
+  if (!date) return '';
+  const [year, month, day] = date.split('-').map(Number);
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(year, month - 1, day)) / 864e5);
+  if (days <= 0) return t('last.today');
+  if (days === 1) return t('last.yesterday');
+  if (days < 14) return t('last.days', { n: days });
+  if (days < 63) return t('last.weeks', { n: Math.round(days / 7) });
+  return t('last.months', { n: Math.round(days / 30) });
+}
+
 // A clock time the way the language on screen writes it (24 hours in Czech).
 export function clockText(time) {
   return new Date(time).toLocaleTimeString(getLanguage() === 'cs' ? 'cs-CZ' : [], { hour: '2-digit', minute: '2-digit' });
@@ -101,7 +131,8 @@ export function sectionTabs({ usedUp, missing, items, discovery }) {
   return [
     { id: 'usedUpSection', label: t('tab.usedUp'), count: activeRequests(usedUp).length, always: true },
     { id: 'missingSection', label: t('tab.missing'), count: missing.length },
-    { id: 'readySection', label: t('tab.ready'), count: items.length },
+    { id: 'readySection', label: t('tab.ready'), count: items.filter((item) => !item.probable).length },
+    { id: 'probableSection', label: t('tab.probable'), count: items.filter((item) => item.probable).length },
     { id: 'discoverySection', label: t('tab.treats'), count: discovery.length },
   ]
     .filter((tab) => tab.always || tab.count > 0)
