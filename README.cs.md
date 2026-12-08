@@ -10,7 +10,7 @@ Ty seznam zkontroluješ a zaplatíš na Rohlíku. **Aplikace nikdy nic sama neob
 
 > 🧡 **Neoficiální fanouškovský projekt.** Vznikl u zákazníků Rohlíku. Není od Rohlíku ani od Googlu a ani jedna z firem ho neschválila a nepodporuje. Zdarma a s otevřeným kódem.
 
-**[Je to pro tebe?](#je-to-pro-tebe)** · **[Instalace](#instalace)** · **[Nákup hlasem](#nákup-hlasem)** · **[Co je nového ve verzi 1.1](CHANGELOG.md)** (anglicky) · **[Jak aktualizovat](#jak-aktualizovat)**
+**[Je to pro tebe?](#je-to-pro-tebe)** · **[Instalace](#instalace)** · **[Nákup hlasem](#nákup-hlasem)** · **[Co je nového ve verzi 1.2](CHANGELOG.md)** (anglicky) · **[Jak aktualizovat](#jak-aktualizovat)**
 
 <p align="center">
   <img src="docs/screenshots/cs-list.png" width="31%" alt="Navržený seznam v telefonu: položka vyžádaná hlasem a náhrada za nedostupnou" />
@@ -154,6 +154,7 @@ Aplikace pracuje s tvým účtem na Rohlíku, tak si nejdřív přečti tohle.
 - **Zůstává doma.** Běží na tvém počítači a přijímá připojení jen z něj a z domácí sítě.
 - **Nemá vlastní heslo.** Kdokoli v téže síti ji může používat. **Nevystavuj ji do internetu** (žádné přesměrování portů, tunely ani veřejný hosting) a nespouštěj ji v síti, které nevěříš.
 - **Žádné sledování.** Není tu analytika ani žádný náš server. Aplikace komunikuje s Rohlíkem a Google Fonts, a jen když si je nastavíš, s Google Keep a Pexels (úvodní fotka).
+- **Zpětná vazba je na tobě.** Odkaz **Zpětná vazba** nahoře na stránce otevře formulář Google. Aplikace do odkazu přidá jen číslo své verze, nic o tvých objednávkách ani košíku, a nic se neodešle, dokud formulář neodešleš.
 - **Tajné údaje zůstávají u tebe.** Přihlášení k Rohlíku se ukládá mimo složku projektu. Nastavení v `server/.env` se na GitHub nenahrává; nevkládej ho do issue.
 
 Podrobnosti a jak nahlásit zranitelnost: [SECURITY.md](SECURITY.md) (anglicky).
@@ -199,7 +200,7 @@ Všechna nastavení jsou popsaná v [How it works](docs/how-it-works.md#settings
 
 ## Zapojení
 
-Issues i pull requesty jsou vítané. Testy a uspořádání projektu popisuje [CONTRIBUTING.md](CONTRIBUTING.md) (anglicky).
+Něco ti chybí nebo tě otravuje? Nejrychlejší je odkaz **Zpětná vazba** v aplikaci, účet na GitHubu nepotřebuješ. Vítané jsou i issues a pull requesty. Testy a uspořádání projektu popisuje [CONTRIBUTING.md](CONTRIBUTING.md) (anglicky).
 
 ## Licence
 

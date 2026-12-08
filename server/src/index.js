@@ -1,4 +1,5 @@
 import express from 'express';
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
@@ -14,6 +15,7 @@ import { guardRequest, isPrivateIPv4, securityHeaders } from './security.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', '..', 'public');
 const DATA_DIR = path.join(__dirname, '..', 'data');
+const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
 const requestStore = createJsonRequestStore(path.join(DATA_DIR, 'requests.json'));
 // Optional: items added by voice land in a shared Google Keep list and are pulled in here.
 const keepImporter = createKeepImporter({
@@ -100,6 +102,11 @@ app.delete('/api/requests/:id', async (req, res) => {
 // An optional name for the welcome line, kept in server/.env rather than in the page.
 app.get('/api/greeting', (req, res) => {
   res.json({ name: (process.env.GREETING_NAME ?? '').trim().slice(0, 40) });
+});
+
+// Which release is running, so that feedback can say so.
+app.get('/api/version', (req, res) => {
+  res.json({ version });
 });
 
 app.get('/api/random-animal-image', async (req, res) => {

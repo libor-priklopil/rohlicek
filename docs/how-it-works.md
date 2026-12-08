@@ -76,6 +76,7 @@ The "due" rule was replayed on one household's past orders (46 weekly shops of a
 - **One control per item.** − and + set the quantity. − at 1 skips the item, which stays in place, shaded, with an Add button that restores your usual quantity.
 - **Tabs on top.** Sections that need a decision come first, and tabs with item counts jump to each one.
 - **Phone and wide screens.** Phones show compact rows. Wider screens show picture cards.
+- **Feedback.** The link next to **CS | EN** opens a Google form in the page's language, with the app's version filled in and nothing else.
 - **Czech and English.** The **CS | EN** switch changes the whole page at once. It starts in your browser's language (Czech or Slovak browsers get Czech, others English) and remembers your choice. Product names come from Rohlik and are always Czech.
 - **Your choices are kept for 30 minutes** after your last change, so a reload shows them without waiting. After that, or when you press Refresh, a new list replaces them.
 - **Safe to press twice.** The main button reads the Rohlik basket first, tops products up to your selection and removes only what it added itself, so nothing doubles. It then checks again and lists anything that didn't make it in.

@@ -2,6 +2,17 @@
 
 The newest version is at the top. A new second number (1.1, 1.2) means improvements and fixes. A new first number (2.0) means a big change.
 
+## 1.2 (8 December 2026)
+
+**Tell me what to improve, right from the app**
+
+### New
+- **Feedback** link at the top of the page, next to CS | EN. It opens a short form in Czech or English for anything that's broken, missing or annoying. You don't need a GitHub or Google account.
+
+### Good to know
+- The form is a Google form. The app fills in only its own version number; nothing about your orders or basket is sent.
+- Your email is optional. Leave it if you're happy to be asked more.
+
 ## 1.1 (4 December 2026)
 
 **Better recommendations for the things you order regularly**

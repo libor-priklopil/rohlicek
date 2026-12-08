@@ -27,6 +27,7 @@ These cover the logic, using stand-ins for Rohlik and Keep. They don't check sty
 | `public/` | The web page: plain HTML, CSS and JavaScript, no build step |
 | `public/basketLogic.js` | Screen logic that can be tested without a browser |
 | `public/savedBasket.js` | Saving and restoring the list in the browser |
+| `public/feedback.js` | The address of the feedback forms |
 | `server/src/index.js` | Web server and routes |
 | `server/src/basket.js` | Builds the proposed list |
 | `server/src/usedUp.js` | Matches requests to products |
