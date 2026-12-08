@@ -10,7 +10,7 @@ You check the list. You pay on Rohlik. **The app never places an order.**
 
 > 🧡 **Unofficial fan project.** Made by a Rohlik customer, not made, endorsed or supported by Rohlik or Google. Free and open source.
 
-**[Is it for you?](#is-it-for-you)** · **[Install](#install)** · **[Voice shopping](#voice-shopping)** · **[What's new in 1.1](CHANGELOG.md)** · **[How to update](#how-to-update)**
+**[Is it for you?](#is-it-for-you)** · **[Install](#install)** · **[Voice shopping](#voice-shopping)** · **[What's new in 1.2](CHANGELOG.md)** · **[How to update](#how-to-update)**
 
 <p align="center">
   <img src="docs/screenshots/phone-list.png" width="31%" alt="The proposed list on a phone, with something asked for by voice and a substitute for a missing item" />
@@ -154,6 +154,7 @@ The app acts on your Rohlik account, so read this first.
 - **It stays at home.** It runs on your computer and accepts connections only from that computer and your home network.
 - **It has no password of its own.** Anyone on that network can use it. **Don't put it on the internet** (no port forwarding, tunnels or public hosting) and don't run it on a network you don't trust.
 - **No tracking.** There is no analytics and no server of ours. The app talks to Rohlik and Google Fonts, and, only if you set them up, Google Keep and Pexels (a welcome photo).
+- **Feedback is up to you.** The **Feedback** link at the top of the page opens a Google form. The app adds only its version number to the link, nothing about your orders or basket, and nothing is submitted unless you press the button on the form.
 - **Your secrets stay private.** Your Rohlik login is kept outside the project folder. Settings in `server/.env` are never uploaded to GitHub; don't paste them into an issue.
 
 More detail, and how to report a vulnerability: [SECURITY.md](SECURITY.md).
@@ -199,7 +200,7 @@ All settings are listed in [How it works](docs/how-it-works.md#settings).
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and project layout.
+Something missing or annoying? The **Feedback** link in the app is the quickest way to say so, no GitHub account needed. Issues and pull requests are welcome too. See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and project layout.
 
 ## License
 

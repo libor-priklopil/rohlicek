@@ -31,6 +31,7 @@ import {
   clockText,
 } from './basketLogic.js';
 import { t, getLanguage, setLanguage, detectLanguage, LANGUAGE_KEY } from './i18n.js';
+import { feedbackUrl } from './feedback.js';
 import { isExpired, loadBasket, saveBasket, stillWanted } from './savedBasket.js';
 
 const state = new Map();
@@ -111,6 +112,11 @@ function paintWelcome() {
   welcomeTitle.textContent = greetingName ? t('welcome.helloName', { name: greetingName }) : t('welcome.hello');
 }
 
+let appVersion = '';
+function paintFeedbackLink() {
+  document.getElementById('feedbackLink').href = feedbackUrl(getLanguage(), appVersion);
+}
+
 function applyStaticText() {
   document.documentElement.lang = getLanguage();
   for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
@@ -120,6 +126,7 @@ function applyStaticText() {
     b.setAttribute('aria-pressed', String(b.dataset.lang === getLanguage()));
   }
   paintWelcome();
+  paintFeedbackLink();
 }
 
 
@@ -149,8 +156,21 @@ async function loadGreeting() {
   }
 }
 
+// Only used to fill in the version on the feedback form.
+async function loadVersion() {
+  try {
+    const res = await fetch('/api/version');
+    if (!res.ok) return;
+    appVersion = (await res.json()).version ?? '';
+    paintFeedbackLink();
+  } catch {
+    // the form still opens, just without the version
+  }
+}
+
 loadWelcomeImage();
 loadGreeting();
+loadVersion();
 
 const SKELETON_ROW = `
   <div class="item">

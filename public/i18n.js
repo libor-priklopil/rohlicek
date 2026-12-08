@@ -13,6 +13,8 @@ const messages = {
   en: {
     'banner.title': 'Unofficial fan project',
     'banner.note': 'not affiliated with Rohlik',
+    'link.feedback': 'Feedback',
+    'link.feedbackAria': 'Feedback or an idea (opens a Google form in a new tab)',
     'brand.sub': 'your Rohlik shopping, just faster',
     'welcome.hello': 'Hello!',
     'welcome.helloName': 'Hello, {name}!',
@@ -155,6 +157,8 @@ const messages = {
   cs: {
     'banner.title': 'Neoficiální fanouškovský projekt',
     'banner.note': 'nijak nesouvisí se společností Rohlik',
+    'link.feedback': 'Zpětná vazba',
+    'link.feedbackAria': 'Zpětná vazba nebo nápad (otevře formulář Google v nové kartě)',
     'brand.sub': 'tvůj nákup z Rohlíku, jen rychleji',
     'welcome.hello': 'Ahoj!',
     'welcome.helloName': 'Ahoj, {name}!',

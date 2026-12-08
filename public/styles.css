@@ -55,6 +55,18 @@ button { font-family: inherit; }
 }
 .brand-text { min-width: 0; }
 .topbar-actions { display: flex; align-items: center; gap: 10px; }
+.feedback-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.feedback-link:hover { color: var(--green-dark); }
+.feedback-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px; }
 .lang-toggle {
   display: inline-flex;
   border: 1px solid var(--border-strong);
